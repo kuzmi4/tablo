@@ -156,6 +156,7 @@
   gap:var(--space); padding:var(--inset); place-content:center;
   transform:none; box-shadow:none; background:none; border-radius:inherit;
 }
+#tiles.organized .partial .mini-grid { place-content:end start }
 #tiles.organized .mini-grid :is(a,.tile-icon,.more) {
   border-radius:calc(var(--inner)*.26); font-size:calc(var(--inner)*.33); line-height:1;
 }

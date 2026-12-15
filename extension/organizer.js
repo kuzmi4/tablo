@@ -153,6 +153,7 @@ function fillFolder(card,view,p,side,pitch) {
   const icon=Math.max(1,Math.floor(Math.min(side,(width+spacing)/cols-spacing,(height+spacing)/rows-spacing)));
   card.classList.toggle("nameless",!label);
   card.classList.toggle("small-folder",w<=side || h<=side);
+  card.classList.toggle("partial",tiles.length>0 && tiles.length<p.w*p.h);
   card.dataset.dimensions=p.w+" × "+p.h;
   for (const [key,value] of Object.entries({inner:icon,inset:pad,space:spacing,heading:title})) {
     card.style.setProperty("--"+key,value+"px");
