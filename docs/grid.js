@@ -1,20 +1,9 @@
 "use strict";
 
-const folderViews = new WeakMap();
-let resizeSession = null;
-let layoutState = null;
 const clampCell = (value,min,max) => Math.min(max,Math.max(min,value));
 
 function folderSize(value) {
   return typeof value === "string" && /^[1-4]x[1-4]$/.test(value) ? value : "auto";
-}
-
-function cleanPositions(entries,ids) {
-  if (!Array.isArray(entries)) return [];
-  const allowed = new Set(ids);
-  return entries.filter(row => Array.isArray(row) && row.length===3 &&
-    Number.isInteger(row[1]) && row[1]>=0 && row[1]<12 &&
-    Number.isInteger(row[2]) && row[2]>=0 && row[2]<=ids.length*4+32 && allowed.delete(row[0]));
 }
 
 function shape(count,size,columns,compact) {
