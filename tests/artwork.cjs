@@ -1,0 +1,73 @@
+const fs=require("fs"),vm=require("vm"),assert=require("node:assert/strict");
+const ctx=vm.createContext({
+ Blob,Uint8Array,Uint8ClampedArray,DataView,ArrayBuffer,atob,URL,
+ document:{getElementById:()=>({})},chrome:{},
+});
+vm.runInContext(fs.readFileSync("extension/artwork.js","utf8")+
+ ";this.artwork={iconBounds,largestFrame,plausibleBrand,artworkScore,iconSize}",ctx);
+const {iconBounds,largestFrame,plausibleBrand,artworkScore,iconSize}=ctx.artwork;
+const filled=(width,height,rects)=>{
+ const pixels=new Uint8ClampedArray(width*height*4);
+ for(const [x0,y0,x1,y1] of rects) for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) pixels[(y*width+x)*4+3]=255;
+ return pixels;
+};
+assert.deepEqual([...iconBounds(filled(8,8,[[2,3,5,6]]),8,8)],[1,2,6,6]);
+assert.deepEqual([...iconBounds(filled(8,8,[[0,0,0,0]]),8,8)],[0,0,2,2]);
+assert.throws(()=>iconBounds(new Uint8ClampedArray(8*8*4),8,8),/Пустое изображение/);
+const block=(width,height,fill)=>{
+ const pixels=new Uint8ClampedArray(width*height*4);
+ for(let index=0;index<width*height;index++){
+  const rgb=fill(index,width,height);
+  pixels.set([rgb[0],rgb[1],rgb[2],255],index*4);
+ }
+ return pixels;
+};
+const solid=size=>block(size,size,()=>[40,80,120]);
+assert.equal(plausibleBrand(solid(8),8,8,false),true);
+assert.equal(plausibleBrand(block(8,8,(index)=>[(index%8)*32,Math.floor(index/8)*32,(index*7)%256]),8,8,false),false);
+assert.equal(plausibleBrand(block(8,4,(index)=>[(index%8)*32,Math.floor(index/8)*64,(index*7)%256]),8,4,false),false);
+assert.equal(plausibleBrand(block(8,4,()=>[40,80,120]),8,4,false),false);
+assert.equal(plausibleBrand(block(8,4,()=>[40,80,120]),8,4,true),false);
+const ico=frames=>{
+ const header=6,directory=16*frames.length;
+ const bytes=new Uint8Array(header+directory+frames.reduce((sum,frame)=>sum+frame.data.length,0));
+ const view=new DataView(bytes.buffer);
+ bytes[2]=1; view.setUint16(4,frames.length,true);
+ let offset=header+directory;
+ frames.forEach((frame,index)=>{
+  const entry=header+index*16;
+  bytes[entry]=frame.width; bytes[entry+1]=frame.height;
+  view.setUint16(entry+4,1,true); view.setUint16(entry+6,frame.bits,true);
+  view.setUint32(entry+8,frame.data.length,true); view.setUint32(entry+12,offset,true);
+  bytes.set(frame.data,offset); offset+=frame.data.length;
+ });
+ return new Blob([bytes],{type:"image/x-icon"});
+};
+(async()=>{
+ const small={width:16,height:16,bits:32,data:new Uint8Array([1,1,1,1])};
+ const large={width:48,height:48,bits:32,data:new Uint8Array([2,2,2,2,3,3,3,3])};
+ for(const frames of [[small,large],[large,small]]){
+  const frame=await largestFrame(ico(frames));
+  const bytes=new Uint8Array(await frame.arrayBuffer());
+  assert.equal(frame.type,"image/x-icon");
+  assert.equal(bytes.length,22+large.data.length);
+  assert.equal(new DataView(bytes.buffer).getUint16(4,true),1);
+  assert.equal(bytes[6],48);
+  assert.equal(bytes[22],2);
+ }
+ const png=new Blob([new Uint8Array([137,80,78,71,13,10,26,10])],{type:"image/png"});
+ assert.equal(await largestFrame(png),png);
+ assert.equal(artworkScore(new Uint8ClampedArray(4*4*4),4,4,false),0);
+ const plain=artworkScore(solid(16),16,16,false);
+ assert.ok(artworkScore(solid(8),8,8,false)>0);
+ assert.ok(artworkScore(solid(8),8,8,false)<plain);
+ assert.ok(artworkScore(solid(16),16,16,true)>plain);
+ const header=new Uint8Array(24);
+ const view=new DataView(header.buffer);
+ view.setUint32(16,128); view.setUint32(20,64);
+ assert.equal(iconSize("data:image/png;base64,"+Buffer.from(header).toString("base64")),128);
+ assert.equal(iconSize("мусор"),0);
+ assert.equal(iconSize("data:image/jpeg;base64,AAAA"),0);
+ assert.equal(iconSize(undefined),0);
+ console.log("PASS iconBounds, plausibleBrand, largestFrame, artworkScore, iconSize");
+})().catch(error=>{console.error(error);process.exit(1);});
