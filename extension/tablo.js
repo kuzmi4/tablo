@@ -4,6 +4,7 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const storageKey = "tablo.v1";
 const media = matchMedia("(prefers-color-scheme: dark)");
 const themes = ["system", "light", "dark"];
+const tileFields = ["title", "url", "group", "icon", "color", "preview", "usePreview", "useInitials", "autoIcon"];
 const ui = {
   tiles: $("#tiles"), query: $("#query"), empty: $("#empty"),
   tileDialog: $("#tile-dialog"), tileForm: $("#tile-form"), position: $("#position-field"),
@@ -95,6 +96,7 @@ function siteUrl(raw) {
 const colors = ["Авто", "Мята", "Лёд", "Лаванда", "Персик", "Песок", "Нейтральный"];
 const backgrounds = ["mist", "sage", "sea", "iris"];
 function preferences(data = {}) {
+  if (!data || typeof data !== "object") data = {};
   const photo = tileMedia.reference(data.photo);
   const walls = [...backgrounds, "daily", "plain"];
   if (photo) walls.push("photo");
@@ -319,7 +321,7 @@ ui.tileForm.addEventListener("submit", async event => {
   submit.disabled = true;
   const saved = await update(next => {
     const latest = next.tiles.find(entry => entry.id === id);
-    if (previous && (!latest || ["title", "url", "group", "icon", "color", "preview", "usePreview", "useInitials"].some(key => latest[key] !== previous[key]))) {
+    if (previous && (!latest || tileFields.some(key => latest[key] !== previous[key]))) {
       throw new Error("Сайт изменён в другой вкладке. Открой его заново.");
     }
     let group = destination;
@@ -357,7 +359,7 @@ $("#delete-tile").addEventListener("click", async () => {
   const previous = originalTile;
   if (await update(next => {
     const current = next.tiles.find(tile => tile.id === id);
-    if (!current || current.url !== previous.url || current.title !== previous.title) {
+    if (!current || tileFields.some(key => current[key] !== previous[key])) {
       throw new Error("Сайт изменён в другой вкладке. Открой его заново.");
     }
     next.tiles = next.tiles.filter(tile => tile.id !== id);
@@ -543,6 +545,7 @@ function syncAppearance() {
   $("#columns").value = prefs.columns;
   $("#layout").value = prefs.layout;
   $("#reset-grid").hidden=!board.positions?.length;
+  $("#reset-grid").textContent = prefs.layout === "fixed" ? "Сбросить раскладку" : "Убрать пустые ячейки";
   $("#layout-hint").textContent = {
     adaptive:"Перетаскивай по сетке. Перетаскивай сайты в папки и обратно на сетку. Shift — объединить два сайта.",
     fixed:"Перетащи карточку в нужную ячейку. Перетаскивай сайты в папки и обратно на сетку. Shift — объединить два сайта.",
@@ -557,7 +560,9 @@ function syncAppearance() {
 }
 
 $("#reset-grid").addEventListener("click", async ()=>{
-  if(await update(next=>{next.positions=[];})) notify("Пустые ячейки убраны.",true);
+  const fixed = board.prefs.layout === "fixed";
+  if (fixed && !confirm("Сбросить расстановку карточек?")) return;
+  if(await update(next=>{next.positions=[];})) notify(fixed ? "Раскладка сброшена." : "Пустые ячейки убраны.",true);
 });
 
 function setPrefs(changes) {

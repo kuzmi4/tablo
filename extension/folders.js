@@ -397,7 +397,18 @@ function editGroups(id = "", pair = null) {
   showName.checked=group?.showName!==false;
   caption.prepend(showName);
   if (!board.prefs.folderNames) { caption.hidden=true; }
-  form.append(label, sizing, caption, palette, actions);
+  const placement = [];
+  let position;
+  if (group) {
+    const order = board.order.filter(key => key !== id);
+    const placing = element("label", "", "Позиция");
+    position = element("select");
+    position.append(...Array.from({ length: order.length + 1 }, (_, index) => new Option(String(index + 1), String(index))));
+    position.value = String(clampCell(board.order.indexOf(id), 0, order.length));
+    placing.append(position);
+    placement.push(placing);
+  }
+  form.append(label, ...placement, sizing, caption, palette, actions);
   editor.append(form);
   editor.showModal();
   name.focus();
@@ -412,6 +423,14 @@ function editGroups(id = "", pair = null) {
       const current = next.tiles.filter(tile => tile.group === id);
       if (erase && current.some(tile => !children.some(old => old.id === tile.id))) {
         throw new Error("Состав папки изменился. Проверь его перед удалением.");
+      }
+      if (!erase) {
+        const urls = new Set(next.tiles.filter(tile => !tile.group).map(tile => siteUrl(tile.url)));
+        for (const tile of current) {
+          const url = siteUrl(tile.url);
+          if (urls.has(url)) throw new Error("Сайт уже есть на табло.");
+          urls.add(url);
+        }
       }
       next.groups = next.groups.filter(item => item.id !== id);
       if (erase) next.tiles = next.tiles.filter(tile => tile.group !== id);
@@ -442,6 +461,9 @@ function editGroups(id = "", pair = null) {
         const entry = next.groups.find(item => item.id === id);
         if (!entry) throw new Error("Папка уже удалена.");
         Object.assign(entry, { name: title, color, size: size.value, showName: showName.checked, sample: false });
+        const order = next.order.filter(key => key !== id);
+        order.splice(Math.min(Number(position.value), order.length), 0, id);
+        next.order = order;
       }
     });
     saveButton.disabled = false;
