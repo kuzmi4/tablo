@@ -36,7 +36,7 @@ try {
   await site.waitFor({timeout:5000})
   assert.equal(await folder.locator('.count').textContent(),'2')
   const rect = await site.evaluate(el=>el.style.gridArea)
-  console.log({rect,cell})
+  assert.equal(rect,cell)
   await site.dragTo(folder.locator('.mini-grid'))
   await bookLink.waitFor()
   const video = page.locator('#tiles > [data-id="video"]')
@@ -57,9 +57,12 @@ try {
   await site.waitFor({timeout:5000})
   await page.reload()
   await site.waitFor()
-  const placed = await site.boundingBox()
-  assert.equal(rect,cell)
-  assert.ok(Math.abs(placed.x-grid.x-target[0])<2 && Math.abs(placed.y-grid.y-target[1])<2, JSON.stringify({placed,grid,target}))
+  const placed = await site.evaluate(el=>{
+    const box = el.getBoundingClientRect()
+    const origin = el.parentElement.getBoundingClientRect()
+    return {x:box.x-origin.x,y:box.y-origin.y}
+  })
+  assert.ok(Math.abs(placed.x-target[0])<2 && Math.abs(placed.y-target[1])<2, JSON.stringify({placed,grid,target}))
   assert.deepEqual(errors,[])
 } finally {
   await context.close()
