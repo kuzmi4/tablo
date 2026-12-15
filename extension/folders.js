@@ -16,27 +16,33 @@ function moveTile(next, tile, group, beforeId) {
   next.order = order;
 }
 
-function positionLink(card, id, container, isFolder = false) {
-  card.dataset.id = id;
+function showBoardGrid() {
+  const grid = ui.tiles;
+  const {pitch} = layoutState;
+  const rows = Math.max(4, Math.ceil((innerHeight-grid.getBoundingClientRect().bottom)/pitch)+1);
+  grid.style.setProperty("--extra", rows*pitch+"px");
+  grid.classList.add("guides", "extra-row");
+}
+
+function positionLink(card, id, container, isFolder = false, source = "") {
+  if (!source || container === ui.folderTiles) card.dataset.id = id;
   card.draggable = true;
   card.addEventListener("dragstart", event => {
-    drag = { id, container, isFolder };
+    event.stopPropagation();
+    drag = { id, container, isFolder, source, dx:0, dy:0 };
     event.dataTransfer.setData("text/plain", id);
     event.dataTransfer.effectAllowed = "move";
     card.classList.add("drag-source");
-    if (container===ui.tiles) {
-      container.classList.add("guides");
-      if(layoutState) {
-        const {pitch,side,placed}=layoutState;
-        const slot=placed.get(id);
+    if (container === ui.tiles && layoutState) {
+      const {pitch,side,placed}=layoutState;
+      const slot=placed.get(id);
+      if (slot) {
         const box=card.getBoundingClientRect();
         const grab=(offset,n)=>clampCell(Math.floor((offset+(pitch-side)/2)/pitch),0,n-1);
         drag.dx=grab(event.clientX-box.left,slot.w);
         drag.dy=grab(event.clientY-box.top,slot.h);
-        const rows=Math.max(4,Math.ceil((innerHeight-container.getBoundingClientRect().bottom)/pitch)+1);
-        container.style.setProperty("--extra",rows*pitch+"px");
-        container.classList.add("extra-row");
       }
+      showBoardGrid();
     }
     if (container === ui.folderTiles) $("#folder-drop").hidden = false;
   });
@@ -52,6 +58,7 @@ function clearDropPreview() {
 
 function endDrag() {
   clearDropPreview();
+  ui.folderDialog.classList.remove("drag-out");
   drag = null;
   ui.tiles.style.removeProperty("--extra");
   ui.tiles.classList.remove("guides","extra-row");
@@ -61,20 +68,29 @@ function endDrag() {
   $("#folder-drop").classList.remove("drop-into");
 }
 
+function containsPoint(node, event) {
+  const r = node.getBoundingClientRect();
+  return event.clientX >= r.left && event.clientX < r.right &&
+    event.clientY >= r.top && event.clientY < r.bottom;
+}
+
 function insertionTarget(grid, event) {
   // A folder owns its entire surface, including its child shortcuts.
   if (grid === ui.tiles && !drag.isFolder) {
-    const marker = event.target.closest(".tile.group[data-id]");
+    const marker = drag.fromDialog
+      ? [...grid.querySelectorAll(".tile.group[data-id]")].find(node => containsPoint(node,event))
+      : event.target.closest(".tile.group[data-id]");
     if (marker && marker.parentElement === grid) {
       grid.style.removeProperty("--drop-x");
+      if (marker.dataset.id === drag.source) return null;
       return { marker, side: "into", folder: marker.dataset.id };
     }
   }
-  if (grid===ui.tiles && layoutState && (drag.isFolder || !event.shiftKey)) {
+  if (grid===ui.tiles && layoutState && (drag.source || drag.isFolder || !event.shiftKey)) {
     const {placed,pitch,limit:columns,side,items}=layoutState;
     const rect=grid.getBoundingClientRect();
     const start=(grid.clientWidth-columns*pitch+pitch-side)/2;
-    const slot=placed.get(drag.id);
+    const slot=drag.source ? {w:1,h:1} : placed.get(drag.id);
     if (!slot) return null;
     const x=clampCell(Math.floor((event.clientX-rect.left-start+(pitch-side)/2)/pitch)-drag.dx,0,columns-slot.w);
     const y=clampCell(Math.floor((event.clientY-rect.top+(pitch-side)/2)/pitch)-drag.dy,0,items.length*4+32);
@@ -128,6 +144,62 @@ function showDropPreview(target) {
   if (target.neighbor) target.neighbor.classList.add(target.side === "before" ? "shift-left" : "shift-right");
 }
 
+async function finishDrop(grid, event, target) {
+  if (!target) return;
+  event.preventDefault();
+  const moved = drag;
+  const folder = grid === ui.folderTiles ? openGroup : target.folder;
+  endDrag();
+  if (moved.fromDialog) ui.folderDialog.close();
+  if (target.cell) {
+    const [id,x,y]=target.cell;
+    if (moved.source) {
+      const pins = [[id,x,y], ...positionsOf(layoutState)];
+      if (await update(next => {
+        const tile = next.tiles.find(entry => entry.id === id);
+        if (!tile || tile.group !== moved.source) return false;
+        if (next.tiles.some(other => !other.group && siteUrl(other.url) === siteUrl(tile.url))) {
+          throw new Error("Сайт уже есть на табло.");
+        }
+        moveTile(next, tile, "");
+        next.positions = pins;
+      })) notify("Сайт вынесен на табло.", true);
+      return;
+    }
+    const old=layoutState.placed.get(id);
+    if (old.x===x && old.y===y) return;
+    const pins=moveOnGrid(layoutState,id,x,y);
+    if (await update(next=>{
+      if (!next.order.includes(id)) return false;
+      next.positions=pins;
+    })) notify("Позиция сохранена.",true);
+    return;
+  }
+  if (target.other) {
+    editGroups("", [target.other, moved.id]);
+    return;
+  }
+  if (await update(next => {
+    const tile = next.tiles.find(entry => entry.id === moved.id);
+    if (moved.source && tile?.group !== moved.source) return false;
+    if (tile) {
+      if (folder && !next.groups.some(group => group.id === folder)) return false;
+      if (tile.group !== folder && next.tiles.some(other => other.group === folder && siteUrl(other.url) === siteUrl(tile.url))) {
+        throw new Error("Сайт уже есть в папке.");
+      }
+      moveTile(next, tile, folder || "", target.beforeId);
+    } else {
+      if (!next.order.includes(moved.id)) return false;
+      const order = next.order.filter(id => id !== moved.id);
+      const index = order.indexOf(target.beforeId);
+      order.splice(index < 0 ? order.length : index, 0, moved.id);
+      next.order = order;
+    }
+  }) && target.folder) {
+    notify("Сайт перемещён в папку.", true);
+  }
+}
+
 function bindFolderDrags() {
   for (const grid of [ui.tiles, ui.folderTiles]) {
     grid.addEventListener("dragover", event => {
@@ -142,49 +214,33 @@ function bindFolderDrags() {
     grid.addEventListener("dragleave", event => {
       if (!grid.contains(event.relatedTarget)) { clearDropPreview(); grid.style.removeProperty("--drop-x"); }
     });
-    grid.addEventListener("drop", async event => {
-      if (drag?.container !== grid) return;
-      const target = insertionTarget(grid, event);
-      if (!target) return;
-      event.preventDefault();
-      const moved = drag;
-      const folder = grid === ui.folderTiles ? openGroup : target.folder;
-      endDrag();
-      if (target.cell) {
-        const [id,x,y]=target.cell;
-        const old=layoutState.placed.get(id);
-        if (old.x===x && old.y===y) return;
-        const pins=moveOnGrid(layoutState,id,x,y);
-        if (await update(next=>{
-          if (!next.order.includes(id)) return false;
-          next.positions=pins;
-        })) notify("Позиция сохранена.",true);
-        return;
-      }
-      if (target.other) {
-        editGroups("", [target.other, moved.id]);
-        return;
-      }
-      if (await update(next => {
-        const tile = next.tiles.find(entry => entry.id === moved.id);
-        if (tile) {
-          if (folder && !next.groups.some(group => group.id === folder)) return false;
-          if (tile.group !== folder && next.tiles.some(other => other.group === folder && siteUrl(other.url) === siteUrl(tile.url))) {
-            throw new Error("Сайт уже есть в папке.");
-          }
-          moveTile(next, tile, folder || "", target.beforeId);
-        } else {
-          if (!next.order.includes(moved.id)) return false;
-          const order = next.order.filter(id => id !== moved.id);
-          const index = order.indexOf(target.beforeId);
-          order.splice(index < 0 ? order.length : index, 0, moved.id);
-          next.order = order;
-        }
-      }) && target.folder) {
-        notify("Сайт перемещён в папку.", true);
-      }
+    grid.addEventListener("drop", event => {
+      if (drag?.container === grid) return finishDrop(grid, event, insertionTarget(grid, event));
     });
   }
+
+  // Keep the modal drag source mounted until dragend. Its backdrop receives
+  // events even over the inert board, so hit-test the visible grid by position.
+  function routeOutside(event) {
+    if (drag?.container !== ui.folderTiles || !layoutState) return;
+    if (!drag.fromDialog) {
+      if (containsPoint(ui.folderDialog,event)) return;
+      drag.fromDialog = true;
+      ui.folderDialog.classList.add("drag-out");
+      $("#folder-drop").classList.remove("drop-into");
+      showBoardGrid();
+    }
+    event.stopPropagation();
+    event.preventDefault();
+    const grid = ui.tiles;
+    const target = containsPoint(grid,event) ? insertionTarget(grid,event) : null;
+    if (!target) grid.style.removeProperty("--drop-x");
+    showDropPreview(target);
+    if (event.type === "drop") return finishDrop(grid,event,target);
+    event.dataTransfer.dropEffect = target ? "move" : "none";
+  }
+  document.addEventListener("dragover", routeOutside, true);
+  document.addEventListener("drop", routeOutside, true);
 
   const folderDrop = $("#folder-drop");
   folderDrop.addEventListener("dragover", event => {
@@ -213,7 +269,7 @@ function bindFolderDrags() {
 function tileCard(tile, grid) {
   const node = element("article", "tile");
   node.append(linkFor(tile), button("⋯", "edit", () => editTile(tile), "Редактировать " + tile.title));
-  if (grid) positionLink(node, tile.id, grid);
+  if (grid) positionLink(node, tile.id, grid, false, tile.group);
   return node;
 }
 

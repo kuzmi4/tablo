@@ -229,3 +229,5 @@
 .compare-item small { color:var(--muted) }
 .compare-item .tile-icon { width:76px;height:76px;border-radius:20px;margin-bottom:5px }
 .icon-compare .dialog-actions { flex-wrap:wrap }
+#tiles .mini-grid a.drag-source { opacity:.42 }
+#folder-dialog.drag-out, #folder-dialog.drag-out::backdrop { opacity:0; backdrop-filter:none; transition:none }

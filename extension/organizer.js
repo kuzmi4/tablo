@@ -161,7 +161,11 @@ function fillFolder(card,view,p,side,pitch) {
   const visible=tiles.length>capacity?capacity-1:tiles.length;
   if (view.visible===visible) return;
   view.visible=visible;
-  grid.replaceChildren(...tiles.slice(0,visible).map(tile=>linkFor(tile,true)));
+  grid.replaceChildren(...tiles.slice(0,visible).map(tile => {
+    const link = linkFor(tile,true);
+    positionLink(link, tile.id, ui.tiles, false, group.id);
+    return link;
+  }));
   if(tiles.length>visible) grid.append(button("+"+(tiles.length-visible),"button more",()=>showGroup(group.id),"Все сайты папки "+group.name));
   if(!tiles.length) grid.append(element("span","folder-empty","Пусто"));
 }
