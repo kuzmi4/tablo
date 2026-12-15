@@ -137,29 +137,45 @@ function bestColumns(slots,w,h,gap,side) {
   return best;
 }
 
+let layoutTokens;
+function folderTokens() {
+  if (!layoutTokens) {
+    const css=getComputedStyle(document.documentElement);
+    const px=name=>parseFloat(css.getPropertyValue(name));
+    layoutTokens={pad:px("--folder-pad"),gap:px("--folder-gap"),padTiny:px("--folder-pad-tiny"),gapTiny:px("--folder-gap-tiny"),title:px("--folder-title"),titleTiny:px("--folder-title-tiny")};
+  }
+  return layoutTokens;
+}
+
 function fillFolder(card,view,p,side,pitch) {
   const {grid,tiles,group}=view;
   const w=(p.w-1)*pitch+side, h=(p.h-1)*pitch+side;
   const label=board.prefs.folderNames && group.showName!==false;
+  const tokens=folderTokens();
   const tiny=w<=side && h<=side;
-  const pad=tiny?6:11;
-  const title=label?(h<=side?19:26):0;
-  const spacing=tiny?3:8;
+  const pad=tiny?tokens.padTiny:tokens.pad;
+  const spacing=tiny?tokens.gapTiny:tokens.gap;
+  const title=label?(h<=side?tokens.titleTiny:tokens.title):0;
   const capacity=Math.max(9,p.w*p.h);
   const slots=Math.min(capacity,Math.max(1,tiles.length));
   const width=w-2*pad,height=h-2*pad-title;
-  const cols=bestColumns(slots,width,height,spacing,side);
-  const rows=Math.ceil(slots/cols);
-  const icon=Math.max(1,Math.floor(Math.min(side,(width+spacing)/cols-spacing,(height+spacing)/rows-spacing)));
+  const cells=p.w*p.h;
+  const cols=slots<=cells?p.w:bestColumns(slots,width,height,spacing,side);
+  const rows=slots<=cells?p.h:Math.ceil(slots/cols);
+  const icon=Math.min(side,(width-spacing*(cols-1))/cols,(height-spacing*(rows-1))/rows);
+  const usedCols=Math.min(slots,cols);
+  const usedRows=Math.ceil(slots/cols);
+  const empty=!tiles.length;
   card.classList.toggle("nameless",!label);
   card.classList.toggle("small-folder",w<=side || h<=side);
-  card.classList.toggle("partial",tiles.length>0 && tiles.length<p.w*p.h);
   card.dataset.dimensions=p.w+" × "+p.h;
-  for (const [key,value] of Object.entries({inner:icon,inset:pad,space:spacing,heading:title})) {
+  for (const [key,value] of Object.entries({inner:empty?Math.min(width,height):icon,inset:pad,space:spacing,heading:title})) {
     card.style.setProperty("--"+key,value+"px");
   }
-  card.style.setProperty("--across",cols);
-  card.style.setProperty("--down",rows);
+  card.style.setProperty("--across",empty?1:usedCols);
+  card.style.setProperty("--down",empty?1:usedRows);
+  card.style.setProperty("--folder-align",empty?"center":"end");
+  card.style.setProperty("--folder-justify",empty || usedCols===cols?"center":"start");
   const visible=tiles.length>capacity?capacity-1:tiles.length;
   if (view.visible===visible) return;
   view.visible=visible;

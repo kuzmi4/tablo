@@ -304,7 +304,7 @@ dialog::backdrop { background: #10182260; backdrop-filter: blur(7px); }
 [data-motion=false] .tile { transition: none; }
 @keyframes reveal { from { opacity: 0; transform: translateY(6px); } }
 #folder-filter, #folder-empty { margin-bottom: 14px; }
-.tiles.accept-link { outline: 2px dashed var(--outline); outline-offset: 5px; border-radius: 18px; }
+.tiles.accept-link { outline: 2px dashed var(--outline); outline-offset: 5px; border-radius: var(--radius); }
 
 /* Optical alignment for controls, labels and cached site icons */
 body { -webkit-font-smoothing: antialiased; }

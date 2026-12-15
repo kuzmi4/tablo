@@ -1,4 +1,12 @@
-:root { --side:clamp(76px,6vw,86px); --radius:calc(var(--side) * .26); --gutter:10px }
+:root {
+  --side:clamp(76px,6vw,86px); --gutter:10px;
+  --radius:calc(var(--side) * .26);
+  --folder-pad:11px; --folder-gap:8px;
+  --folder-pad-tiny:6px; --folder-gap-tiny:3px;
+  --folder-title:26px; --folder-title-tiny:19px;
+  --folder-title-slack:4px;
+  --folder-title-size:13px; --folder-title-size-tiny:11px;
+}
 .topbar { width:calc(100% - 48px); min-height:60px; justify-content:flex-end }
 .brand { display:none }
 .tools,.board-actions { gap:3px }
@@ -66,9 +74,9 @@
 }
 .tiles .mini-grid a,.tiles .mini-grid .more {
   display:grid; place-items:center; padding:0; width:100%; height:100%; min-height:0;
-  border:0; border-radius:5px; background:none; font-size:10px; color:inherit;
+  border:0; border-radius:var(--radius); background:none; font-size:10px; color:inherit;
 }
-.tiles .mini-grid .tile-icon { width:100%; height:100%; overflow:hidden; border-radius:5px; font-size:9px }
+.tiles .mini-grid .tile-icon { width:100%; height:100%; overflow:hidden; border-radius:var(--radius); font-size:9px }
 .tiles .mini-grid .folder-empty { grid-area:1/1/4/4; font-size:11px; text-align:center }
 .tiles .tile .edit { top:-6px; right:0; z-index:4; width:26px; height:26px; border-radius:50%; background:var(--surface); box-shadow:0 2px 8px #0002; color:var(--ink) }
 .tiles .tile.drop-before::before { left:-6px }
@@ -141,11 +149,11 @@
 }
 #tiles.organized .group-label {
   position:absolute; inset:var(--inset) 0 auto; margin-inline:auto; z-index:2;
-  width:calc(100% - var(--inset)*2 - 12px); height:calc(var(--heading) - 4px);
-  display:block; padding:0; text-align:center; font-size:13px;
+  width:calc(100% - var(--inset)*2 - 12px); height:calc(var(--heading) - var(--folder-title-slack));
+  display:block; padding:0; text-align:center; font-size:var(--folder-title-size);
   line-height:1.2; white-space:nowrap; font-weight:550; text-shadow:none;
 }
-#tiles.organized .small-folder .group-label { font-size:11px; width:calc(100% - var(--inset)*2 - 4px) }
+#tiles.organized .small-folder .group-label { font-size:var(--folder-title-size-tiny); width:calc(100% - var(--inset)*2 - 4px) }
 #tiles.organized .group-label::after { content:none }
 #tiles.organized .group-label:focus-visible { outline:2px solid var(--outline); border-radius:4px }
 #tiles.organized .nameless .group-label { height:1px; width:1px; opacity:0 }
@@ -153,12 +161,11 @@
 #tiles.organized .mini-grid {
   position:absolute; inset:var(--heading) 0 0; width:auto; height:auto; min-width:0;
   grid-template:repeat(var(--down),var(--inner)) / repeat(var(--across),var(--inner));
-  gap:var(--space); padding:var(--inset); place-content:center;
+  gap:var(--space); padding:var(--inset); place-content:var(--folder-align,end) var(--folder-justify,center);
   transform:none; box-shadow:none; background:none; border-radius:inherit;
 }
-#tiles.organized .partial .mini-grid { place-content:end start }
 #tiles.organized .mini-grid :is(a,.tile-icon,.more) {
-  border-radius:calc(var(--inner)*.26); font-size:calc(var(--inner)*.33); line-height:1;
+  border-radius:var(--radius); font-size:calc(var(--inner)*.33); line-height:1;
 }
 #tiles.organized .mini-grid .more { background:var(--soft); font-size:calc(var(--inner)*.25) }
 #tiles.organized .mini-grid a:is(:hover,:focus-visible) { outline:2px solid var(--outline); outline-offset:1px }
