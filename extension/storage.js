@@ -1,0 +1,224 @@
+"use strict";
+
+// Keep the portable JSON format separate from the revisioned on-disk envelope.
+const currentKey = "tablo.current";
+const previousKey = "tablo.previous";
+const writeLock = "tablo-write";
+let activeRevision;
+let undoButton;
+let recoveryDialog;
+let storageReady = false;
+
+function notify(message, undo = false) {
+  const notice = $("#notice");
+  clearTimeout(noticeTimer);
+  const target = document.activeElement?.closest("dialog:modal") ?? document.querySelector("dialog:modal") ?? document.body;
+  target.append(notice);
+  notice.textContent = message;
+  if (undo && undoButton && !undoButton.disabled) {
+    const revision = activeRevision;
+    notice.append(" ", button("Отменить", "notice-action", () => undoLastChange(revision)));
+  }
+  notice.hidden = false;
+  noticeTimer = setTimeout(() => { notice.hidden = true; }, undo ? 8000 : 3600);
+}
+
+function decodeSnapshot(snapshot) {
+  if (snapshot?.schema !== 2 || typeof snapshot.revision !== "string" || !snapshot.revision) {
+    throw new Error("Не удалось распознать формат табло.");
+  }
+  return checkedBackup(snapshot.board);
+}
+
+function showSnapshot(current, previous) {
+  if (current.revision === activeRevision && storageReady) return;
+  board = decodeSnapshot(current);
+  activeRevision = current.revision;
+  undoButton.disabled = !previous;
+  storageReady = true;
+  recoveryDialog?.close();
+  recoveryDialog?.remove();
+  recoveryDialog = null;
+  render();
+}
+
+// All writers, including migration and recovery, use one same-origin Web Lock.
+// Keep both generations in one set() so a failed write preserves the last good copy.
+async function commit(candidate, previous) {
+  const stored = await tileMedia.externalize(checkedBackup(candidate));
+  const current = { schema: 2, revision: crypto.randomUUID(), board: stored };
+  decodeSnapshot(current);
+  await chrome.storage.local.set({ [currentKey]: current, [previousKey]: previous });
+  showSnapshot(current, previous);
+  try {
+    await tileMedia.prune([stored, previous?.board].filter(Boolean));
+  } catch {
+    // Cleanup can be retried on the next commit. The board is already saved.
+  }
+}
+
+async function changeBoard(transform, expectedRevision, preserveUndo=false) {
+  if (!storageReady) return false;
+  try {
+    return await navigator.locks.request(writeLock, async () => {
+      const state = await chrome.storage.local.get([currentKey, previousKey]);
+      const current = state[currentKey];
+      const latest = decodeSnapshot(current);
+      if (expectedRevision && current.revision !== expectedRevision) {
+        showSnapshot(current, state[previousKey]);
+        throw new Error("Табло уже изменилось в другой вкладке. Проверь изменения и повтори действие.");
+      }
+      const candidate = transform(latest, state[previousKey]);
+      if (!candidate) return false;
+      await commit(candidate, preserveUndo ? state[previousKey] ?? null : current);
+      return true;
+    });
+  } catch (error) {
+    applyTheme();
+    syncAppearance();
+    notify(error.message || "Не удалось сохранить табло.");
+    return false;
+  }
+}
+
+function update(edit, preserveUndo=false) {
+  return changeBoard(latest => edit(latest) === false ? null : latest, undefined, preserveUndo);
+}
+
+function save(next) {
+  return changeBoard(() => next, activeRevision);
+}
+
+async function undoLastChange(revision = activeRevision) {
+  if (!storageReady || undoButton.disabled) return false;
+  const restored = await changeBoard((latest, previous) => decodeSnapshot(previous), revision);
+  if (restored) notify("Восстановлена предыдущая версия табло.");
+  return restored;
+}
+
+function downloadDamagedData(raw) {
+  const content = typeof raw === "string" ? raw : JSON.stringify(raw);
+  const url = URL.createObjectURL(new Blob([content], { type: "application/json" }));
+  const link = element("a");
+  link.href = url;
+  link.download = "tablo-recovery.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// A bad record is never replaced with the demo board after a read failure.
+function offerRecovery(state, legacy) {
+  storageReady = false;
+  recoveryDialog?.remove();
+  recoveryDialog = element("dialog");
+  recoveryDialog.setAttribute("aria-label", "Восстановление табло");
+  recoveryDialog.addEventListener("cancel", event => event.preventDefault());
+  const actions = element("div", "settings-section");
+  const status = element("p", "error");
+  status.setAttribute("role", "alert");
+  recoveryDialog.append(
+    element("h2", "", "Восстановление табло"),
+    element("p", "", "Данные не удалось прочитать. Скачай исходные данные перед восстановлением."),
+    actions, status,
+  );
+  const raw = state[currentKey] ?? legacy ?? state[previousKey];
+  if (raw != null) actions.append(button("Скачать исходные данные", "button", () => downloadDamagedData(raw)));
+
+  async function restore(candidate) {
+    if (!confirm("Заменить повреждённые данные выбранной копией?")) return;
+    try {
+      await navigator.locks.request(writeLock, async () => {
+        const latest = await chrome.storage.local.get([currentKey, previousKey]);
+        if (JSON.stringify(latest) !== JSON.stringify(state)) {
+          throw new Error("Данные изменились в другой вкладке. Перезагрузи страницу.");
+        }
+        await commit(candidate, null);
+      });
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+
+  if (state[previousKey]) {
+    try {
+      const previous = decodeSnapshot(state[previousKey]);
+      actions.append(button("Восстановить предыдущую версию", "button primary", () => restore(previous)));
+    } catch {
+      status.textContent = "Предыдущая версия также повреждена.";
+    }
+  }
+  const input = element("input");
+  input.type = "file";
+  input.accept = ".json,application/json";
+  input.hidden = true;
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    input.value = "";
+    try {
+      const data = tileMedia.validateImport(checkedBackup(JSON.parse(await file.text())));
+      await restore(data);
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  };
+  actions.append(input, button("Восстановить из JSON", "button", () => input.click()),
+    button("Начать заново", "button danger", () => restore(starterBoard())),
+    button("Повторить чтение", "button", () => location.reload()));
+  document.body.append(recoveryDialog);
+  recoveryDialog.showModal();
+}
+
+async function loadStorageState() {
+  const state = await chrome.storage.local.get([currentKey, previousKey]);
+  if (currentKey in state || previousKey in state) {
+    try {
+      decodeSnapshot(state[currentKey]);
+    } catch {
+      offerRecovery(state);
+      return;
+    }
+    showSnapshot(state[currentKey], state[previousKey]);
+    return;
+  }
+  const legacy = localStorage.getItem(storageKey);
+  let initial;
+  try {
+    initial = legacy === null ? starterBoard() : checkedBackup(JSON.parse(legacy));
+  } catch {
+    offerRecovery(state, legacy);
+    return;
+  }
+  await commit(initial, null);
+}
+
+async function startBoardStorage() {
+  document.addEventListener("close", event => {
+    const notice = $("#notice");
+    if (notice.parentNode === event.target) {
+      const parent = document.querySelector("dialog:modal") ?? document.body;
+      parent.append(notice);
+    }
+  }, true);
+  undoButton = button("Вернуть предыдущую версию табло", "button setting-action", () => undoLastChange());
+  undoButton.disabled = true;
+  $("#backup").after(undoButton);
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== "local" || !(currentKey in changes)) return;
+      if (changes[currentKey].newValue?.revision === activeRevision && storageReady) return;
+      navigator.locks.request(writeLock, loadStorageState).catch(() => notify("Не удалось обновить табло. Перезагрузи вкладку."));
+    });
+    await navigator.locks.request(writeLock, loadStorageState);
+  } catch {
+    notify("Не удалось открыть хранилище расширения. Перезагрузи вкладку.");
+    return;
+  }
+  if (storageReady) {
+    try {
+      await tileMedia.acceptCapture();
+    } catch {
+      notify("Не удалось открыть сохранённую страницу.");
+    }
+  }
+}

@@ -1,0 +1,32 @@
+.search-sources {
+  margin-block: 20px;
+  padding-block: 16px;
+  border-block: 1px solid var(--line);
+}
+.search-sources h3 { font-weight: 550; font-size: 14px; }
+.search-sources .feedback:not(:empty) { margin-top: 6px; }
+.search-sources label.check:last-of-type { margin-bottom: 0; }
+.browser-results h2 { font-size: 16px; font-weight: 550; margin: 22px 0 8px; }
+.browser-matches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 8px;
+}
+.browser-match {
+  min-width: 0;
+  display: grid;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 11px 14px;
+  text-decoration: none;
+  background: var(--surface);
+}
+.browser-match strong, .browser-match span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.browser-match strong { font-weight: 500; font-size: 14px; }
+.browser-match span { color: var(--muted); font-size: 12px; }
+.browser-match:hover { border-color: var(--outline); }
+.browser-match.selected { outline: 3px solid var(--outline); }

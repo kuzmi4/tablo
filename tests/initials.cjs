@@ -1,0 +1,17 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const read=f=>fs.readFileSync('extension/'+f+'.js','utf8');
+const buttons={},el=(tag,cls,text)=>({tag,cls,text,style:{setProperty(){}},classList:{add(){},contains(){return false}},dataset:{},isConnected:true,append(...args){this.nodes=args},prepend(){},before(){},setAttribute(){},addEventListener(){},replaceChildren(...args){this.nodes=args}});
+const fields={url:{value:'https://ozon.ru/'},title:{value:'Ozon'}},form={elements:fields,querySelectorAll:()=>[]};
+const ctx=vm.createContext({URL,board:{prefs:{pattern:'mix'}},element:el,button:(t,c,fn)=>buttons[t]={...el('button'),click:fn},IntersectionObserver:class{},Image:class{},siteUrl:x=>new URL(x).href,$:s=>s==='#tile-form'?form:s.includes('input')?fields.url:el(),document:{getElementById:()=>el()}});
+const t=read('tablo');
+vm.runInContext(t.slice(t.indexOf('function siteInitials'),t.indexOf('function linkFor'))+read('artwork')+read('media').replace('return { legible:', 'return { sample:()=>editor.sample, legible:')+';this.m=tileMedia',ctx);
+const m=ctx.m, icon='data:image/png;base64,AAAA';
+m.edit({icon,autoIcon:true});
+buttons['Показать инициалы'].click();
+assert.equal(m.sample().nodes[0].text,'OZ');
+assert.equal(m.values().useInitials,true);assert.equal(m.values().icon,icon);
+assert(!ctx.canRefreshIcon({...m.values(),url:fields.url.value}));
+m.edit(m.values());assert.equal(m.sample().nodes[0].text,'OZ');
+buttons['Показать инициалы'].click();assert.equal(m.values().useInitials,undefined);assert.equal(m.values().icon,icon);
+assert(ctx.canRefreshIcon({...m.values(),url:fields.url.value}));
+console.log('PASS toggle, preview, restore, automatic exclusion');

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tablo · Новая вкладка</title>
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="media.css">
+  <link rel="stylesheet" href="search.css">
+  <link rel="stylesheet" href="folders.css">
+  <link rel="stylesheet" href="navigation.css">
+  <link rel="stylesheet" href="favorites.css">
+  <link rel="stylesheet" href="settings.css">
+  <script src="brand.js" defer></script>
+  <script src="artwork.js" defer></script>
+  <script src="media.js" defer></script>
+  <script src="storage.js" defer></script>
+  <script src="organizer.js" defer></script>
+  <script src="folders.js" defer></script>
+  <script src="search.js" defer></script>
+  <script src="navigation.js" defer></script>
+  <script src="popular.js" defer></script>
+  <script src="tablo.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Tablo</div>
+    <div class="tools">
+    <button id="focus-mode" class="button subtle" aria-pressed="false" title="Скрыть плитки (F)"><span class="icon" data-icon="focus" aria-hidden="true"></span><span class="sr-only">Фокус</span></button>
+    <button class="button subtle" id="settings-button" title="Настройки"><span class="icon" data-icon="settings" aria-hidden="true"></span><span class="sr-only">Настройки</span></button>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-label="Часы и поиск">
+      <time id="clock" class="clock"></time>
+      <time id="today" class="date"></time>
+      <form class="search" role="search" id="search-form">
+        <div class="engine-picker">
+          <select id="engine" aria-label="Где искать">
+          <option value="chrome">Chrome</option><option value="local">Табло</option>
+          </select>
+        </div>
+        <input id="query" type="search" aria-label="Найти сайт или искать в интернете" placeholder="Найти сайт или искать в интернете">
+        <kbd aria-hidden="true">/</kbd>
+        <button id="web-search" type="submit" class="button icon-button" aria-label="Искать в интернете"><span class="icon" data-icon="arrow" aria-hidden="true"></span></button>
+      </form>
+      <div id="search-help" hidden></div>
+    </section>
+    <section class="workspace" aria-labelledby="tiles-heading">
+      <div class="section-title">
+        <h1 id="tiles-heading" tabindex="-1">Мои сайты</h1>
+        <div class="board-actions">
+          <button class="button subtle" id="manage-groups" title="Папки"><span class="icon" data-icon="folders" aria-hidden="true"></span><span class="sr-only">Папки</span></button>
+          <button class="button primary" id="add-tile" title="Добавить сайт"><span class="icon" data-icon="plus" aria-hidden="true"></span><span class="sr-only">Добавить сайт</span></button>
+        </div>
+      </div>
+      <p class="sr-only" id="results" role="status"></p>
+      <div class="tiles" id="tiles"></div>
+      <p class="empty" id="empty" hidden></p>
+    </section>
+  </main>
+
+  <dialog id="folder-dialog" class="folder-dialog" aria-labelledby="folder-title">
+    <div class="dialog-heading">
+      <div class="folder-heading">
+        <span class="folder-symbol icon" data-icon="folders" aria-hidden="true"></span>
+        <div><h2 id="folder-title"></h2><p id="folder-count"></p></div>
+      </div>
+      <button class="button icon-button" type="button" data-close aria-label="Закрыть папку"><span class="icon" data-icon="close" aria-hidden="true"></span></button>
+    </div>
+    <input id="folder-filter" type="search" aria-label="Найти в папке" placeholder="Найти в папке" hidden>
+    <p id="folder-empty" hidden>В этой папке нет совпадений</p>
+    <div class="tiles folder-tiles" id="folder-tiles"></div>
+    <div class="folder-actions">
+      <button class="button subtle" id="folder-settings">Настроить папку</button>
+    </div>
+    <div class="folder-drop" id="folder-drop" hidden>Перетащи сюда, чтобы вынести сайт на табло</div>
+  </dialog>
+
+  <dialog id="tile-dialog" aria-labelledby="tile-title">
+    <form id="tile-form">
+      <div class="dialog-heading"><h2 id="tile-title"></h2><button class="button icon-button" type="button" data-close aria-label="Закрыть"><span class="icon" data-icon="close" aria-hidden="true"></span></button></div>
+      <label>Адрес<input name="url" required maxlength="4096" placeholder="https://example.com" inputmode="url" spellcheck="false"></label>
+      <label>Название<input name="title" maxlength="80" placeholder="По умолчанию — имя сайта"></label>
+      <label>Папка<select name="group"></select></label>
+      <label id="new-folder-field" hidden>Название новой папки<input name="newFolder" maxlength="512"></label>
+      <label id="position-field">Позиция<select name="position"></select></label>
+      <p class="error" id="tile-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="button danger" id="delete-tile" type="button">Удалить</button>
+        <button class="button primary" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="group-dialog" aria-labelledby="group-title">
+    <div class="dialog-heading"><h2 id="group-title">Папки</h2><button class="button icon-button" type="button" data-close aria-label="Закрыть"><span class="icon" data-icon="close" aria-hidden="true"></span></button></div>
+    <div id="group-list"></div>
+    <form id="group-form" class="inline-form">
+      <input name="name" aria-label="Название новой папки" placeholder="Новая папка" maxlength="512" required>
+      <button class="button primary" type="submit">Создать</button>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-heading"><h2 id="settings-title">Настройки</h2><button class="button icon-button" type="button" data-close aria-label="Закрыть"><span class="icon" data-icon="close" aria-hidden="true"></span></button></div>
+    <div class="settings-switch" role="group" aria-label="Раздел настроек">
+      <button aria-pressed="true" data-page="look">Вид</button>
+      <button aria-pressed="false" data-page="search">Поиск</button>
+      <button aria-pressed="false" data-page="data">Данные</button>
+    </div>
+    <div class="settings-grid" data-page="look">
+    <section id="look-pane">
+    <h3>Оформление</h3>
+    <label>Тема<select id="theme"><option value="system">Как в системе</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></label>
+    <div class="choices">
+      <label>Фон<select id="wall">
+        <option value="mist">Рассвет</option><option value="sage">Шалфей</option><option value="sea">Океан</option>
+        <option value="iris">Сирень</option><option value="plain">Однотонный</option>
+        <option value="daily">Менять каждый день</option><option value="photo" disabled>Своё фото</option>
+      </select></label>
+      <label>Столбцы<select id="columns"><option value="auto">Авто</option>
+        <option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option>
+      </select></label>
+    </div>
+    <div class="photo-controls"><button class="button" id="choose-photo">Выбрать фото…</button>
+    <button class="button danger" id="forget-photo" hidden>Удалить фото</button></div>
+    <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+    <label for="pattern">Фон инициалов</label>
+    <div class="pattern-picker">
+      <select id="pattern">
+        <option value="mix">Разные узоры</option>
+        <option value="mosaic">Мозаика</option>
+        <option value="slices">Диагонали</option>
+        <option value="arcs">Дуги</option>
+        <option value="blocks">Цветовые блоки</option>
+        <option value="circles">Круги</option>
+        <option value="cross">Пересечения</option>
+        <option value="stripes">Полосы</option>
+        <option value="solid">Один цвет</option>
+        <option value="gradient">Градиент</option>
+      </select>
+      <div class="pattern-preview" aria-hidden="true"><span>А</span><span>М</span><span>К</span></div>
+    </div>
+    <label class="check"><input type="checkbox" id="clock-visible">Показывать часы и дату</label>
+    <label class="check"><input type="checkbox" id="motion">Плавные переходы</label>
+    </section>
+    <section id="search-pane">
+    <h3>Расположение</h3>
+    <label>Сетка табло<select id="layout">
+      <option value="adaptive">Адаптивная</option>
+      <option value="fixed">Фиксированная</option>
+      <option value="compact">Компактная</option>
+    </select></label>
+    <label class="check"><input type="checkbox" id="folder-names">Названия папок</label>
+    <p class="feedback" id="layout-hint"></p>
+    <button type="button" class="button" id="reset-grid">Убрать пустые ячейки</button>
+    <label class="check"><input type="checkbox" id="new-tab">Открывать сайты в новой вкладке</label>
+    <button class="button" id="keys">Сочетания клавиш</button>
+    </section>
+    <section id="data-pane">
+    <h3>Сайты и значки</h3>
+    <div class="settings-section">
+
+      <button class="button setting-action" id="import-popular">Популярные сайты за 30 дней <span class="icon" data-icon="arrow" aria-hidden="true"></span></button>
+      <button class="button setting-action" id="import-bookmarks">Импортировать закладки HTML <span class="icon" data-icon="upload" aria-hidden="true"></span></button>
+      <button class="button setting-action" id="refresh-hd">Улучшить значки сайтов <span class="icon" data-icon="arrow" aria-hidden="true"></span></button>
+      <p class="feedback">Проверим значки на сайтах и в открытых вкладках с доступом. HD-значки и свои изображения сохраним.</p>
+      <h3>Резервная копия</h3>
+      <button class="button setting-action" id="restore">Восстановить из JSON <span class="icon" data-icon="upload" aria-hidden="true"></span></button>
+      <button class="button setting-action" id="backup">Скачать резервную копию <span class="icon" data-icon="download" aria-hidden="true"></span></button>
+    </div>
+    <button class="button danger" id="remove-samples">Убрать примеры сайтов</button>
+    </section></div>
+    <input id="file" type="file" hidden>
+    <p id="file-status" role="status" class="feedback"></p>
+  </dialog>
+  <dialog id="popular" aria-labelledby="popular-title">
+    <div class="dialog-heading">
+      <h2 id="popular-title">Популярные сайты</h2>
+      <button class="button icon-button" data-close aria-label="Закрыть"><span class="icon" data-icon="close" aria-hidden="true"></span></button>
+    </div>
+    <p class="feedback">За последние 30 дней. Сайты из папок и с табло уже исключены. Новые плитки появятся в конце табло.</p>
+    <p id="popular-status" role="status"></p>
+    <div id="popular-options" hidden>
+      <div class="popular-bar"><button class="button subtle" id="popular-toggle">Выбрать все</button><span>Посещения</span></div>
+      <div id="popular-list"></div>
+      <label class="check"><input id="popular-hd" type="checkbox" checked>Загружать значки высокого качества</label>
+      <p class="feedback">Chrome запросит доступ к выбранным HTTPS-сайтам. Если HD-значка нет, Табло покажет значок из Chrome или инициалы сайта.</p>
+      <div class="dialog-actions">
+        <button class="button" data-close>Отмена</button>
+        <button class="button primary" id="popular-add">Добавить</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="cdn-dialog" aria-labelledby="cdn-title">
+    <h2 id="cdn-title">Значки на других доменах</h2>
+    <p>Сайты указали внешние источники значков. Разрешить Табло загрузку с этих доменов?</p>
+    <p id="cdn-list"></p>
+    <div class="dialog-actions">
+      <button class="button" id="cdn-skip" autofocus>Пропустить</button>
+      <button class="button primary" id="cdn-allow">Разрешить</button>
+    </div>
+  </dialog>
+  <dialog id="hd-progress" aria-labelledby="hd-title">
+    <h2 id="hd-title">Загрузка значков</h2>
+    <progress></progress>
+    <p role="status"></p>
+    <div class="dialog-actions"><button class="button" id="hd-stop">Остановить загрузку</button></div>
+  </dialog>
+  <dialog id="help" aria-labelledby="help-title">
+    <div class="dialog-heading"><h2 id="help-title">Сочетания клавиш</h2><button class="button icon-button" data-close aria-label="Закрыть"><span class="icon" data-icon="close"></span></button></div>
+    <dl>
+      <dt>Поиск</dt><dd>/</dd>
+      <dt>Режим фокуса</dt><dd>F</dd>
+      <dt>Перейти между плитками</dt><dd>← ↑ ↓ →</dd>
+      <dt>К первой или последней плитке</dt><dd>Home / End</dd>
+      <dt>Открыть выбранное</dt><dd>Enter</dd>
+      <dt>Добавить адрес из поиска</dt><dd>⌘ / Ctrl + Enter</dd>
+      <dt>Отменить последнее изменение</dt><dd>⌘ / Ctrl + Z</dd>
+      <dt>Закрыть окно или сбросить поиск</dt><dd>Esc</dd>
+      <dt>Эта справка</dt><dd>?</dd>
+    </dl>
+    <p>Если курсор в адресной строке Chrome, сначала нажми Tab или щёлкни по странице.</p>
+  </dialog>
+  <p id="notice" role="status" class="notice" hidden></p>
+</body>
+</html>

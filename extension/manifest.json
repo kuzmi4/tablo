@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "Tablo — Табло",
+  "description": "Новая вкладка с карточками сайтов, папками и свободной сеткой. Настройте фон и расположение ссылок под себя.",
+  "version": "5.0.0",
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self' data: blob:; connect-src https:"
+  },
+  "permissions": [
+    "search",
+    "favicon",
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "optional_permissions": [
+    "history",
+    "bookmarks",
+    "tabs"
+  ],
+  "action": {
+    "default_title": "Сохранить превью страницы в Табло"
+  },
+  "background": {
+    "service_worker": "capture.js"
+  },
+  "optional_host_permissions": [
+    "https://*/*"
+  ]
+}
