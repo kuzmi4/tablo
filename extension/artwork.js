@@ -94,10 +94,13 @@ function artworkScore(pixels,width,height,svg) {
   return Math.min(side,192)*Math.sqrt(ratio)*(coarse ? .72 : 1)+(svg?8:0);
 }
 
-// Parse in a separate, windowless document. Never attach remote nodes to the tab.
+// Parse only in inert template content. Never attach remote nodes to the tab.
 function artworkLinks(html, origin, base) {
-  const template = document.implementation.createHTMLDocument("").createElement("template");
-  template.innerHTML = html;
+  const template = document.createElement("template");
+  // Chromium checks style attributes even in inert templates. Rename before
+  // tokenization, including mixed case, multiline and slash-separated attributes.
+  // This is not a sanitizer: the fragment must remain detached.
+  template.innerHTML = html.replace(/([\t\n\f\r /])style(?=[\t\n\f\r ]*=)/gi, "$1data-tablo-style");
   const fragment = template.content;
   const href = fragment.querySelector("base[href]")?.getAttribute("href");
   if (href) {

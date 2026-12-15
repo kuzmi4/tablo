@@ -31,9 +31,10 @@ try {
     const origin = 'https://fixture.invalid'
     return artworkLinks(`<base href="/assets/"><style>body{display:none}</style>
       <link rel="apple-touch-icon" href="mark.png" sizes="180x180">
-      <body style="color:red"><header style="padding:2px">
+      <body style="color:red"><header StYle
+ = "padding:2px">
       <img style="width:2px" src="https://fixture.invalid/pixel">
-      <svg style="color:blue"><path style="fill:red"/></svg>
+      <svg/style="color:blue"><path style="fill:red"/></svg>
       </header><script>throw Error("remote script executed")</script></body>`, origin, origin+'/')
   })
   assert.ok(links.some(([url]) => url==='https://fixture.invalid/assets/mark.png'))
