@@ -544,9 +544,9 @@ function syncAppearance() {
   $("#layout").value = prefs.layout;
   $("#reset-grid").hidden=!board.positions?.length;
   $("#layout-hint").textContent = {
-    adaptive:"Перетаскивай по сетке. Shift при переносе — добавить в папку или объединить сайты.",
-    fixed:"Перетащи карточку в нужную ячейку. Для объединения сайтов удерживай Shift при переносе.",
-    compact:"Карточки занимают одну ячейку. Shift при переносе — объединить сайты."
+    adaptive:"Перетаскивай по сетке. Перетащи сайт на папку, чтобы добавить его внутрь. Shift — объединить два сайта.",
+    fixed:"Перетащи карточку в нужную ячейку. Перетащи сайт на папку, чтобы добавить его внутрь. Shift — объединить два сайта.",
+    compact:"Карточки занимают одну ячейку. Перетащи сайт на папку, чтобы добавить его внутрь. Shift — объединить два сайта."
   }[prefs.layout];
   $("#pattern").value = prefs.pattern;
   tileMedia.previewPatterns(prefs.pattern);

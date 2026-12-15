@@ -62,6 +62,14 @@ function endDrag() {
 }
 
 function insertionTarget(grid, event) {
+  // A folder owns its entire surface, including its child shortcuts.
+  if (grid === ui.tiles && !drag.isFolder) {
+    const marker = event.target.closest(".tile.group[data-id]");
+    if (marker && marker.parentElement === grid) {
+      grid.style.removeProperty("--drop-x");
+      return { marker, side: "into", folder: marker.dataset.id };
+    }
+  }
   if (grid===ui.tiles && layoutState && (drag.isFolder || !event.shiftKey)) {
     const {placed,pitch,limit:columns,side,items}=layoutState;
     const rect=grid.getBoundingClientRect();
