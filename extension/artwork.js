@@ -94,6 +94,21 @@ function artworkScore(pixels,width,height,svg) {
   return Math.min(side,192)*Math.sqrt(ratio)*(coarse ? .72 : 1)+(svg?8:0);
 }
 
+// Parse in a separate, windowless document. Never attach remote nodes to the tab.
+function artworkLinks(html, origin, base) {
+  const template = document.implementation.createHTMLDocument("").createElement("template");
+  template.innerHTML = html;
+  const fragment = template.content;
+  const href = fragment.querySelector("base[href]")?.getAttribute("href");
+  if (href) {
+    try {
+      const url = new URL(href, base);
+      if (url.protocol === "https:" && !url.username && !url.password) base = url.href;
+    } catch { /* Retain the response URL. */ }
+  }
+  return brandLinks(origin, fragment, base);
+}
+
 async function findArtwork(site, batchSignal, pending=new Map(), minimum=16, hints=[]) {
   if(new URL(site).protocol!=="https:") throw Error("Для поиска значка нужен HTTPS.");
   if(!batchSignal){
@@ -197,10 +212,7 @@ async function findArtwork(site, batchSignal, pending=new Map(), minimum=16, hin
       const destination=new URL(base);
       const normal=h=>h.replace(/^www\./,"");
       if(normal(destination.hostname)===normal(root.hostname)){
-        const doc=document.createElement("template");
-        doc.innerHTML=await blob.text();
-        const resolved=local(doc.content.querySelector("base[href]")?.getAttribute("href"),base)||base;
-        for(const entry of brandLinks(root.origin,doc.content,resolved)) collect(...entry);
+        for (const entry of artworkLinks(await blob.text(), root.origin, base)) collect(...entry);
       }
     } catch { /* Conventional icon paths can still work. */ }
   }

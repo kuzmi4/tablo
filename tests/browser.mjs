@@ -18,12 +18,33 @@ try {
   await page.evaluate(()=>document.fonts.ready)
   await page.waitForTimeout(1200)
   assert.deepEqual(errors,[])
+  const violations = []
+  page.on('console', msg => {
+    if (/content security policy|violates.*directive/i.test(msg.text())) violations.push(msg.text())
+  })
+  const requests = []
+  await page.route('https://fixture.invalid/**', route => {
+    requests.push(route.request().url())
+    return route.abort()
+  })
+  const links = await page.evaluate(() => {
+    const origin = 'https://fixture.invalid'
+    return artworkLinks(`<base href="/assets/"><style>body{display:none}</style>
+      <link rel="apple-touch-icon" href="mark.png" sizes="180x180">
+      <body style="color:red"><header style="padding:2px">
+      <img style="width:2px" src="https://fixture.invalid/pixel">
+      <svg style="color:blue"><path style="fill:red"/></svg>
+      </header><script>throw Error("remote script executed")</script></body>`, origin, origin+'/')
+  })
+  assert.ok(links.some(([url]) => url==='https://fixture.invalid/assets/mark.png'))
   await page.screenshot({path:'tablo.jpg',quality:98})
   const site = page.locator('#tiles > [data-id="books"]')
   const folder = page.locator('#tiles > [data-id="mail"]')
   await site.dragTo(folder.locator('.mini-grid'))
   await site.waitFor({state:'detached',timeout:5000})
   assert.equal(await folder.locator('.count').textContent(),'3')
+  assert.deepEqual(violations,[])
+  assert.deepEqual(requests,[])
   await page.reload()
   await folder.waitFor()
   assert.equal(await site.count(),0)
