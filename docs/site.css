@@ -47,7 +47,7 @@ input{min-width:0;width:100%;outline-offset:4px}
 .group button:first-child{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;color:#122e2b}
 .mini{display:grid;align-content:center;align-items:center;gap:4px;justify-items:center;min-height:0}
 .mini .tile{width:100%;max-width:var(--mini);font-size:15px;cursor:pointer}
-.grip{position:absolute;right:5px;bottom:5px;width:16px;height:16px;cursor:nwse-resize;border:solid #173634;border-width:0 2px 2px 0;border-radius:0 0 9px 0}
+.grip{position:absolute;right:5px;bottom:5px;width:16px;height:16px;cursor:nwse-resize;border:solid #173634;border-width:0 2px 2px 0;border-radius:0 0 14px 0}
 .ghost{outline:2px dashed white;background:#fff5;z-index:5;pointer-events:none}
 .quiet .space{visibility:hidden}
 .hint,.note{font-size:14px;margin:16px 0 36px;flex-wrap:wrap}

@@ -1,4 +1,4 @@
-:root { --side:clamp(76px,6vw,86px); --gutter:10px }
+:root { --side:clamp(76px,6vw,86px); --radius:calc(var(--side) * .26); --gutter:10px }
 .topbar { width:calc(100% - 48px); min-height:60px; justify-content:flex-end }
 .brand { display:none }
 .tools,.board-actions { gap:3px }
@@ -28,7 +28,7 @@
 .folder-tiles { --preferred:5; margin:22px 0 }
 .tiles .tile,.tiles .tile.group {
   min-width:0; border:0; box-shadow:none; background:transparent;
-  border-radius:16px; padding:0; color:var(--ink);
+  border-radius:var(--radius); padding:0; color:var(--ink);
 }
 .tiles .tile > a,.tiles .add-card,.tiles .group {
   display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
@@ -36,7 +36,7 @@
 }
 .tiles .tile > a > .tile-icon,.tiles .mini-grid,.tiles .add-symbol {
   width:var(--side); height:var(--side); flex:0 0 var(--side);
-  display:grid; place-items:center; overflow:hidden; border-radius:calc(var(--side) * .26);
+  display:grid; place-items:center; overflow:hidden; border-radius:var(--radius);
   font-size:calc(var(--side) * .38); font-weight:560; line-height:1; box-shadow:0 2px 6px #10142a0b;
 }
 .tile-icon.has-logo,.tiles .add-symbol {
@@ -137,7 +137,6 @@
 #tiles.organized .tile { min-height:0; min-width:0; height:100%; width:100% }
 #tiles.organized .tile.group {
   position:relative; display:block; cursor:pointer; isolation:isolate;
-  border-radius:clamp(17px,calc(var(--side) * .28),26px);
   background:color-mix(in srgb,var(--tint,#acb4bf) 17%,light-dark(#ffffff80,#17201e80));
   backdrop-filter:blur(16px); box-shadow:inset 0 0 0 1px light-dark(#ffffff88,#ffffff20),0 3px 12px #142c4008;
 }
@@ -177,7 +176,7 @@
 .edge-w,.edge-nw,.edge-sw { left:-5px }
 .edge-se,.edge-sw,.edge-ne,.edge-nw { width:16px; height:16px; cursor:nwse-resize }
 .edge-ne,.edge-sw { cursor:nesw-resize }
-.edge-se::after { content:""; position:absolute; inset:0 4px 4px 0; border:solid currentColor; border-width:0 2px 2px 0; border-bottom-right-radius:9px; opacity:0 }
+.edge-se::after { content:""; position:absolute; right:9px; bottom:9px; width:calc(var(--radius) - 4px); height:calc(var(--radius) - 4px); border:solid currentColor; border-width:0 2px 2px 0; border-bottom-right-radius:calc(var(--radius) - 4px); opacity:0 }
 .group:is(:hover,:focus-within) .edge-se::after { opacity:.64 }
 [data-mode=compact] .edge { display:none }
 #tiles.guides { background:radial-gradient(circle at 1px 1px, var(--muted) 1px,transparent 1.5px) var(--origin) 0 / var(--pitch) var(--pitch) }
