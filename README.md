@@ -1,5 +1,7 @@
 # Tablo — Табло
 
+[Сайт](https://kuzmi4.github.io/tablo/) · [Демо](https://kuzmi4.github.io/tablo/demo/) · [Установка](https://kuzmi4.github.io/tablo/install/)
+
 ![Tablo](store/promo.jpg)
 
 A customizable Chrome new tab with a free-placement grid, resizable folders and local storage. Russian interface.
