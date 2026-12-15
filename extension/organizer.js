@@ -141,9 +141,10 @@ function fillFolder(card,view,p,side,pitch) {
   const {grid,tiles,group}=view;
   const w=(p.w-1)*pitch+side, h=(p.h-1)*pitch+side;
   const label=board.prefs.folderNames && group.showName!==false;
-  const pad=Math.min(w,h)<100?6:11;
+  const tiny=w<=side && h<=side;
+  const pad=tiny?6:11;
   const title=label?(h<=side?19:26):0;
-  const spacing=h<=side || w<=side?3:8;
+  const spacing=tiny?3:8;
   const capacity=Math.max(9,p.w*p.h);
   const slots=Math.min(capacity,Math.max(1,tiles.length));
   const width=w-2*pad,height=h-2*pad-title;
