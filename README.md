@@ -2,9 +2,19 @@
 
 ![Tablo](store/promo.jpg)
 
-A customizable Chrome new tab with a free-placement grid, resizable folders and local storage. Russian interface. Pre-release.
+A customizable Chrome new tab with a free-placement grid, resizable folders and local storage. Russian interface.
 
 Разместите сайты на сетке, оставьте свободное место между группами и меняйте размеры папок за края. Сайты в большой папке открываются одним нажатием. Для объединения при перетаскивании удерживайте Shift.
+
+## Установка из GitHub Releases
+
+**[Скачать Tablo для Chrome · ZIP](https://github.com/kuzmi4/tablo/releases/latest/download/tablo-chrome.zip)** · [Все версии](https://github.com/kuzmi4/tablo/releases)
+
+1. Распакуйте `tablo-chrome.zip` в отдельную постоянную папку.
+2. Откройте `chrome://extensions/`, включите режим разработчика и нажмите «Загрузить распакованное расширение».
+3. Выберите папку, где лежит `manifest.json`, и откройте новую вкладку.
+
+**Обновление вручную.** Скачайте резервную копию JSON из настроек Табло. Замените файлы в той же папке, затем нажмите ↻ на карточке расширения в `chrome://extensions/`. Откройте новую вкладку. Не удаляйте установленное расширение.
 
 ## Установка для разработки
 
