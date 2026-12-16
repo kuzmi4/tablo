@@ -161,7 +161,9 @@
 #tiles.organized .mini-grid {
   position:absolute; inset:var(--heading) 0 0; width:auto; height:auto; min-width:0;
   grid-template:repeat(var(--down),var(--inner)) / repeat(var(--across),var(--inner));
-  gap:var(--space); padding:var(--inset); place-content:var(--folder-align,end) var(--folder-justify,center);
+  column-gap:var(--gap-x,0); row-gap:var(--gap-y,0);
+  padding:var(--pad-top,0) var(--pad-right,0) var(--pad-bottom,0) var(--pad-left,0);
+  place-content:var(--folder-align,start) var(--folder-justify,start);
   transform:none; box-shadow:none; background:none; border-radius:inherit;
 }
 #tiles.organized .mini-grid :is(a,.tile-icon,.more) {

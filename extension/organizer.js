@@ -166,16 +166,23 @@ function fillFolder(card,view,p,side,pitch) {
   const usedCols=Math.min(slots,cols);
   const usedRows=Math.ceil(slots/cols);
   const empty=!tiles.length;
+  const gapX=(w-cols*icon)/(cols+1), gapY=(h-title-rows*icon)/(rows+1);
   card.classList.toggle("nameless",!label);
   card.classList.toggle("small-folder",w<=side || h<=side);
   card.dataset.dimensions=p.w+" × "+p.h;
-  for (const [key,value] of Object.entries({inner:empty?Math.min(width,height):icon,inset:pad,space:spacing,heading:title})) {
+  for (const [key,value] of Object.entries({inner:empty?Math.min(width,height):icon,inset:pad,heading:title})) {
     card.style.setProperty("--"+key,value+"px");
   }
+  const fullX=empty || usedCols===cols, fullY=empty || usedRows===rows;
+  for (const [key,value] of Object.entries({
+    "--gap-x":empty?0:gapX, "--gap-y":empty?0:gapY,
+    "--pad-left":empty?0:gapX, "--pad-right":empty||!fullX?0:gapX,
+    "--pad-top":empty||!fullY?0:gapY, "--pad-bottom":empty?0:gapY,
+  })) card.style.setProperty(key,value+"px");
   card.style.setProperty("--across",empty?1:usedCols);
   card.style.setProperty("--down",empty?1:usedRows);
-  card.style.setProperty("--folder-align",empty?"center":"end");
-  card.style.setProperty("--folder-justify",empty || usedCols===cols?"center":"start");
+  card.style.setProperty("--folder-align",empty?"center":fullY?"start":"end");
+  card.style.setProperty("--folder-justify",empty?"center":"start");
   const visible=tiles.length>capacity?capacity-1:tiles.length;
   if (view.visible===visible) return;
   view.visible=visible;
