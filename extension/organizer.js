@@ -74,6 +74,17 @@ function moveOnGrid(state,id,x,y) {
   return positionsOf(packCells(cells,limit,[...pins,...displaced]));
 }
 
+// Rotate site IDs through occupied slots in visual order, preserving folders and gaps.
+function insertOnGrid(state,id,beforeId) {
+  const sites=state.items.filter(item=>item.count==null).map(item=>item.id);
+  const {placed}=state;
+  sites.sort((a,b)=>placed.get(a).y-placed.get(b).y || placed.get(a).x-placed.get(b).x);
+  const ids=sites.filter(key=>key!==id);
+  ids.splice(ids.indexOf(beforeId),0,id);
+  const slots=new Map(sites.map((key,i)=>[key,ids[i]]));
+  return positionsOf(state).map(([key,x,y])=>[slots.get(key)??key,x,y]);
+}
+
 function layoutBoard(items,limit,budget,mode,pins) {
   if (pins?.length && mode==="adaptive") {
     const auto=layoutBoard(items,limit,budget,mode,[]);

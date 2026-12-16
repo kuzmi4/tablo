@@ -94,6 +94,27 @@ function insertionTarget(grid, event) {
     if (!slot) return null;
     const x=clampCell(Math.floor((event.clientX-rect.left-start+(pitch-side)/2)/pitch)-drag.dx,0,columns-slot.w);
     const y=clampCell(Math.floor((event.clientY-rect.top+(pitch-side)/2)/pitch)-drag.dy,0,items.length*4+32);
+    // Give the gap and the inner edges of adjacent sites a separate drop target.
+    if (!drag.isFolder && !drag.source) {
+      const px=event.clientX-rect.left-start;
+      const right=Math.round((px+(pitch-side)/2)/pitch);
+      const line=right*pitch-(pitch-side)/2;
+      const dy=event.clientY-rect.top-y*pitch;
+      if (dy>=0 && dy<side && Math.abs(px-line)<=(pitch-side)/2+side*.18) {
+        const siteAt=column=>items.find(item=>{
+          const p=placed.get(item.id);
+          return item.count==null && p.x===column && p.y===y;
+        });
+        const a=siteAt(right-1), b=siteAt(right);
+        if (a && b && a.id!==drag.id && b.id!==drag.id) {
+          grid.style.setProperty("--drop-x",start+line-1.5+"px");
+          grid.style.setProperty("--drop-y",y*pitch+"px");
+          grid.style.setProperty("--drop-w","3px");
+          grid.style.setProperty("--drop-h",side+"px");
+          return {insertBefore:b.id};
+        }
+      }
+    }
     grid.style.setProperty("--drop-x",start+x*pitch+"px");
     grid.style.setProperty("--drop-y",y*pitch+"px");
     grid.style.setProperty("--drop-w",(slot.w-1)*pitch+side+"px");
@@ -138,7 +159,7 @@ function insertionTarget(grid, event) {
 function showDropPreview(target) {
   if (dropPreview?.marker === target?.marker && dropPreview?.side === target?.side) return;
   clearDropPreview();
-  if (!target || target.cell) return;
+  if (!target || target.cell || target.insertBefore) return;
   dropPreview = target;
   target.marker.classList.add("drop-" + target.side);
   if (target.neighbor) target.neighbor.classList.add(target.side === "before" ? "shift-left" : "shift-right");
@@ -151,6 +172,16 @@ async function finishDrop(grid, event, target) {
   const folder = grid === ui.folderTiles ? openGroup : target.folder;
   endDrag();
   if (moved.fromDialog) ui.folderDialog.close();
+  if (target.insertBefore) {
+    const pins=insertOnGrid(layoutState,moved.id,target.insertBefore);
+    if (await update(next=>{
+      if (!next.order.includes(moved.id) || !next.order.includes(target.insertBefore)) return false;
+      next.positions=pins;
+      next.order=next.order.filter(id=>id!==moved.id);
+      next.order.splice(next.order.indexOf(target.insertBefore),0,moved.id);
+    })) notify("Позиция сохранена.",true);
+    return;
+  }
   if (target.cell) {
     const [id,x,y]=target.cell;
     if (moved.source) {
