@@ -162,7 +162,7 @@
   position:absolute; inset:var(--heading) 0 0; margin-inline:auto;
   display:flex; flex-flow:row wrap; place-content:center;
   width:var(--line-width); height:auto; min-width:0; gap:var(--space); padding:0;
-  transform:none; box-shadow:none; background:none; border-radius:inherit;
+  transform:none; box-shadow:none; background:none; border-radius:inherit; overflow:visible;
 }
 #tiles.organized .mini-grid > :is(a,.more) {
   flex:0 0 var(--inner); width:var(--inner); height:var(--inner); min-width:0;
@@ -171,7 +171,7 @@
   border-radius:calc(var(--inner)*.26); font-size:calc(var(--inner)*.33); line-height:1;
 }
 #tiles.organized .mini-grid .more { background:var(--soft); font-size:calc(var(--inner)*.25) }
-#tiles.organized .mini-grid a:is(:hover,:focus-visible) { outline:2px solid var(--outline); outline-offset:1px }
+#tiles.organized .mini-grid a:is(:hover,:focus-visible) { z-index:3; outline:2px solid var(--outline); outline-offset:1px }
 #tiles.organized .folder-empty { grid-area:1/1/-1/-1; align-self:center }
 #tiles.organized .tile .edit { top:-9px; right:-8px; z-index:9; pointer-events:none; opacity:0 }
 #tiles.organized .tile:is(:hover,:focus-within) .edit { pointer-events:auto; opacity:1 }
