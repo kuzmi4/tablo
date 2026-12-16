@@ -71,3 +71,40 @@ const ico=frames=>{
  assert.equal(iconSize(undefined),0);
  console.log("PASS iconBounds, plausibleBrand, largestFrame, artworkScore, iconSize");
 })().catch(error=>{console.error(error);process.exit(1);});
+
+async function testArtworkAccess() {
+  const calls = [], checks = [];
+  let allowed = false;
+  Object.assign(ctx, {
+    AbortSignal,
+    chrome: {permissions: {contains: async ({origins}) => {
+      checks.push(...origins);
+      return allowed;
+    }}},
+    fetch: async (url, options) => {
+      calls.push({url, options});
+      return {ok:false, type:"opaqueredirect", status:0};
+    }
+  });
+  const root = "https://mail.example";
+  const cdn = "https://images.example";
+  const hints = [1,2].map(n => [cdn + "/" + n + ".png","icon","128x128","image/png"]);
+  const pending = new Map();
+  const lookup = () => ctx.findArtwork(root + "/private", new AbortController().signal, pending, 16, hints);
+  await assert.rejects(lookup(), /не найден крупный значок/);
+  assert.deepEqual(calls.map(c=>c.url), [root+"/",root+"/apple-touch-icon.png",root+"/favicon.ico"]);
+  assert.deepEqual(checks, [cdn+"/*"]);
+  assert.deepEqual([...pending.get(root)], [cdn+"/*"]);
+  allowed = true;
+  pending.clear();
+  await assert.rejects(lookup(), /не найден крупный значок/);
+  assert.equal(pending.size, 0);
+  assert.equal(calls.filter(c=>c.url.startsWith(cdn+"/")).length, 2);
+  for(const {options} of calls) {
+    assert.equal(options.redirect, "manual");
+    assert.equal(options.credentials, "omit");
+    assert.equal(options.referrerPolicy, "no-referrer");
+  }
+  console.log("PASS artwork permissions and redirect handling");
+}
+testArtworkAccess().catch(error => { console.error(error); process.exitCode = 1; });

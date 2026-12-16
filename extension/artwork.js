@@ -147,21 +147,15 @@ async function findArtwork(site, batchSignal, pending=new Map(), minimum=16, hin
       if(checks.size>=6) throw Error();
       checks.set(host,chrome.permissions.contains({origins:[host]}));
     }
-    const granted=!external || await checks.get(host);
-    // Public CORS responses need no persistent CDN permission. The CSP limits
-    // all connections to HTTPS. Never forward cookies or the saved page path.
-    let response;
-    try {
-      response=await fetch(url,{mode:"cors",credentials:"omit",redirect:"follow",
-        referrerPolicy:"no-referrer",signal:AbortSignal.any([signal,AbortSignal.timeout(4500)])});
-    } catch(error) {
-      if(!granted && !signal.aborted && error.name==="TypeError"){
-        if(!pending.has(root.origin)) pending.set(root.origin,new Set());
-        pending.get(root.origin).add(host);
-      }
-      throw error;
+    if(external && !await checks.get(host)){
+      if(!pending.has(root.origin)) pending.set(root.origin,new Set());
+      pending.get(root.origin).add(host);
+      throw Error("Нет доступа к источнику значка.");
     }
-    if(!response.ok || (response.redirected && !local(response.url))) throw Error();
+    // A redirect can lead to a sign-in page or another unapproved host.
+    const response=await fetch(url,{mode:"cors",credentials:"omit",redirect:"manual",
+      referrerPolicy:"no-referrer",signal:AbortSignal.any([signal,AbortSignal.timeout(4500)])});
+    if(!response.ok) throw Error();
     const reader = response.body.getReader();
     const chunks = [];
     let size = 0;
@@ -173,7 +167,7 @@ async function findArtwork(site, batchSignal, pending=new Map(), minimum=16, hin
       chunks.push(value);
     }
     const blob=new Blob(chunks,{type:response.headers.get("content-type") || ""});
-    return {blob,base:response.redirected?response.url:url};
+    return {blob,base:url};
   }
   const sources = new Map();
   function add(url, sizes="", type="", touch=false) {
@@ -212,11 +206,7 @@ async function findArtwork(site, batchSignal, pending=new Map(), minimum=16, hin
   if(!manifest && ![...sources].some(([url,score])=>!brands.has(url) && score>=160)){
     try {
       const {blob,base}=await get(root.href,2097152);
-      const destination=new URL(base);
-      const normal=h=>h.replace(/^www\./,"");
-      if(normal(destination.hostname)===normal(root.hostname)){
-        for (const entry of artworkLinks(await blob.text(), root.origin, base)) collect(...entry);
-      }
+      for (const entry of artworkLinks(await blob.text(), root.origin, base)) collect(...entry);
     } catch { /* Conventional icon paths can still work. */ }
   }
   if(manifest){
