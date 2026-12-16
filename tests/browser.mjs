@@ -39,6 +39,35 @@ try {
   })
   assert.ok(links.some(([url]) => url==='https://fixture.invalid/assets/mark.png'))
   await page.screenshot({path:'tablo.jpg',quality:98})
+  // Observe the native click after Tablo's handlers, then cancel only in the test.
+  const launch = () => page.locator('#tiles a:has(.tile-icon)').first().evaluate(link => {
+    let cancelled
+    window.addEventListener('click', event => {
+      cancelled = event.defaultPrevented
+      event.preventDefault()
+    }, {once:true})
+    link.click()
+    return {cancelled, visible:!!document.querySelector('.launch:popover-open')}
+  })
+  await page.emulateMedia({reducedMotion:'reduce'})
+  assert.deepEqual(await launch(), {cancelled:false, visible:false})
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  assert.deepEqual(await launch(), {cancelled:false, visible:true})
+  const effect = () => page.locator('.launch').getAttribute('data-effect')
+  let previous = await effect()
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('Escape')
+    assert.equal(await page.locator('.launch').count(), 0)
+    assert.deepEqual(await launch(), {cancelled:false, visible:true})
+    const current = await effect()
+    assert.ok(['portal','curtain','rise','prism'].includes(current))
+    assert.notEqual(current, previous)
+    previous = current
+  }
+  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('.launch').count(), 0)
+  assert.deepEqual(await launch(), {cancelled:false, visible:true})
+  await page.locator('.launch').waitFor({state:'detached', timeout:4000})
   const site = page.locator('#tiles > [data-id="books"]')
   const folder = page.locator('#tiles > [data-id="mail"]')
   await site.dragTo(folder.locator('.mini-grid'))

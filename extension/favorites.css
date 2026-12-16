@@ -240,3 +240,57 @@
 .icon-compare .dialog-actions { flex-wrap:wrap }
 #tiles .mini-grid a.drag-source { opacity:.42 }
 #folder-dialog.drag-out, #folder-dialog.drag-out::backdrop { opacity:0; backdrop-filter:none; transition:none }
+
+.launch:popover-open {
+  position:fixed; inset:0; margin:0; padding:0; border:0;
+  width:100%; height:100%; overflow:hidden; pointer-events:none;
+  display:grid; place-items:center; color:var(--ink); background:transparent;
+}
+.launch::before {
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(ellipse at center,
+    color-mix(in srgb,var(--accent) 32%,var(--bg)),var(--bg) 72%);
+  animation:launch-wave 440ms cubic-bezier(.22,.75,.22,1);
+}
+.launch > .tile-icon {
+  overflow:hidden; grid-template:minmax(0,1fr) / minmax(0,1fr);
+  line-height:1; box-shadow:0 6px 24px #10142a1a;
+}
+.launch-host {
+  position:absolute; top:50%; max-width:80%; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis; font-size:14px; font-weight:500;
+  animation:launch-caption 240ms 180ms both;
+}
+@keyframes launch-wave {
+  from { clip-path:circle(0 at var(--origin)) }
+  to { clip-path:circle(150vmax at var(--origin)) }
+}
+@keyframes launch-caption {
+  from { opacity:0; transform:translateY(8px) }
+}
+.launch > * { grid-area:1 / 1 }
+.launch > .launch-echo { filter:blur(5px); box-shadow:none }
+
+.launch[data-effect="curtain"]::before {
+  animation-name:launch-curtain;
+  background:linear-gradient(90deg,var(--bg),color-mix(in srgb,var(--accent) 25%,var(--bg)),var(--bg));
+}
+@keyframes launch-curtain {
+  from { clip-path:inset(0 50% round 40px) }
+  to { clip-path:inset(0 0 round 0) }
+}
+.launch[data-effect="rise"]::before {
+  animation-name:launch-rise;
+  background:linear-gradient(to top,color-mix(in srgb,var(--accent) 35%,var(--bg)),var(--bg) 85%);
+}
+@keyframes launch-rise {
+  from { transform:translateY(100%); border-radius:50% 50% 0 0 }
+}
+.launch[data-effect="prism"]::before {
+  animation-name:launch-prism;
+  background:linear-gradient(125deg,var(--bg) 15%,color-mix(in srgb,var(--accent) 30%,var(--bg)) 50%,var(--bg) 85%);
+}
+@keyframes launch-prism {
+  from { clip-path:polygon(0 0,0 0,-55% 100%,0 100%) }
+  to { clip-path:polygon(0 0,155% 0,100% 100%,0 100%) }
+}
