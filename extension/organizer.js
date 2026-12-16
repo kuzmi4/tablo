@@ -169,7 +169,7 @@ function fillFolder(card,view,p,side,pitch) {
   const usedCols=Math.min(slots,cols), usedRows=Math.ceil(slots/cols);
   const empty=!tiles.length;
   const minGap=label?titleH+2*tokens.titlePad:0;
-  let gapX=0, gapY=0, size=Math.min(width,height), titleTop=pad, padTop=titleBand+pad;
+  let gapX=0, gapY=0, size=Math.min(width,height), padTop=titleBand+pad;
   let align="center", justify="center";
   if (!empty) {
     let solved=false, band=0;
@@ -185,11 +185,10 @@ function fillFolder(card,view,p,side,pitch) {
     }
     if (solved) {
       padTop=band+gapX;
-      titleTop=Math.max(0,(padTop-titleH)/2);
     } else {
       gapX=(w-cols*budget)/(cols+1);
       gapY=(h-titleBand-rows*budget)/(rows+1);
-      size=budget; padTop=titleBand+gapY; titleTop=pad;
+      size=budget; padTop=titleBand+gapY;
     }
     const fullX=usedCols===cols, fullY=usedRows===rows;
     align=fullY?"start":"end";
@@ -210,7 +209,6 @@ function fillFolder(card,view,p,side,pitch) {
   card.classList.toggle("small-folder",w<=side || h<=side);
   card.dataset.dimensions=p.w+" × "+p.h;
   card.style.setProperty("--inner",size+"px");
-  card.style.setProperty("--title-top",titleTop+"px");
   card.style.setProperty("--across",empty?1:usedCols);
   card.style.setProperty("--down",empty?1:usedRows);
   card.style.setProperty("--folder-align",align);
