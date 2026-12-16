@@ -142,7 +142,7 @@ function folderTokens() {
   if (!layoutTokens) {
     const css=getComputedStyle(document.documentElement);
     const px=name=>parseFloat(css.getPropertyValue(name));
-    layoutTokens={pad:px("--folder-pad"),gap:px("--folder-gap"),padTiny:px("--folder-pad-tiny"),gapTiny:px("--folder-gap-tiny"),title:px("--folder-title"),titleTiny:px("--folder-title-tiny")};
+    layoutTokens={pad:px("--folder-pad"),gap:px("--folder-gap"),padTiny:px("--folder-pad-tiny"),gapTiny:px("--folder-gap-tiny"),title:px("--folder-title"),titleTiny:px("--folder-title-tiny"),titleSize:px("--folder-title-size"),titleSizeTiny:px("--folder-title-size-tiny"),titlePad:px("--folder-title-pad"),titleLeading:px("--folder-title-leading")};
   }
   return layoutTokens;
 }
@@ -153,36 +153,68 @@ function fillFolder(card,view,p,side,pitch) {
   const label=board.prefs.folderNames && group.showName!==false;
   const tokens=folderTokens();
   const tiny=w<=side && h<=side;
+  const smallTitle=w<=side || h<=side;
   const pad=tiny?tokens.padTiny:tokens.pad;
   const spacing=tiny?tokens.gapTiny:tokens.gap;
-  const title=label?(h<=side?tokens.titleTiny:tokens.title):0;
+  const titleBand=h<=side?tokens.titleTiny:tokens.title;
+  const titleSize=smallTitle?tokens.titleSizeTiny:tokens.titleSize;
+  const titleH=label?titleSize*tokens.titleLeading:0;
   const capacity=Math.max(9,p.w*p.h);
   const slots=Math.min(capacity,Math.max(1,tiles.length));
-  const width=w-2*pad,height=h-2*pad-title;
+  const width=w-2*pad,height=h-2*pad-titleBand;
   const cells=p.w*p.h;
   const cols=slots<=cells?p.w:bestColumns(slots,width,height,spacing,side);
   const rows=slots<=cells?p.h:Math.ceil(slots/cols);
-  const icon=Math.min(side,(width-spacing*(cols-1))/cols,(height-spacing*(rows-1))/rows);
-  const usedCols=Math.min(slots,cols);
-  const usedRows=Math.ceil(slots/cols);
+  const budget=Math.min(side,(width-spacing*(cols-1))/cols,(height-spacing*(rows-1))/rows);
+  const usedCols=Math.min(slots,cols), usedRows=Math.ceil(slots/cols);
   const empty=!tiles.length;
-  const gapX=(w-cols*icon)/(cols+1), gapY=(h-title-rows*icon)/(rows+1);
+  const minGap=label?titleH+2*tokens.titlePad:0;
+  let gapX=0, gapY=0, size=Math.min(width,height), titleTop=pad, padTop=titleBand+pad;
+  let align="center", justify="center";
+  if (!empty) {
+    let solved=false, band=0;
+    if (slots<=cells && cols===rows && Math.abs(w-h)<0.5) {
+      const g=label?Math.max(minGap,(w-cols*budget)/(cols+1)):(w-cols*budget)/(cols+1);
+      let c=(w-(cols+1)*g)/cols;
+      if (c>budget) c=budget;
+      const used=(w-cols*c)/(cols+1);
+      if (c>0 && used>=minGap-0.01) { gapX=gapY=used; size=c; solved=true; }
+    } else if (slots<=cells && cols<rows) {
+      const g=tokens.pad, k=(w-g)/cols, c=k-g, T=k*(cols-rows)-w+h;
+      if (c>0 && c<=budget+0.01 && T>=minGap-0.01) { gapX=gapY=g; size=c; band=T; solved=true; }
+    }
+    if (solved) {
+      padTop=band+gapX;
+      titleTop=Math.max(0,(padTop-titleH)/2);
+    } else {
+      gapX=(w-cols*budget)/(cols+1);
+      gapY=(h-titleBand-rows*budget)/(rows+1);
+      size=budget; padTop=titleBand+gapY; titleTop=pad;
+    }
+    const fullX=usedCols===cols, fullY=usedRows===rows;
+    align=fullY?"start":"end";
+    justify="start";
+    for (const [key,value] of Object.entries({
+      "--gap-x":gapX, "--gap-y":gapY,
+      "--pad-left":gapX, "--pad-right":fullX?gapX:0,
+      "--pad-top":fullY?padTop:0, "--pad-bottom":gapY,
+    })) card.style.setProperty(key,value+"px");
+  } else {
+    for (const [key,value] of Object.entries({
+      "--gap-x":0, "--gap-y":0,
+      "--pad-left":pad, "--pad-right":pad,
+      "--pad-top":titleBand+pad, "--pad-bottom":pad,
+    })) card.style.setProperty(key,value+"px");
+  }
   card.classList.toggle("nameless",!label);
   card.classList.toggle("small-folder",w<=side || h<=side);
   card.dataset.dimensions=p.w+" × "+p.h;
-  for (const [key,value] of Object.entries({inner:empty?Math.min(width,height):icon,inset:pad,heading:title})) {
-    card.style.setProperty("--"+key,value+"px");
-  }
-  const fullX=empty || usedCols===cols, fullY=empty || usedRows===rows;
-  for (const [key,value] of Object.entries({
-    "--gap-x":empty?0:gapX, "--gap-y":empty?0:gapY,
-    "--pad-left":empty?0:gapX, "--pad-right":empty||!fullX?0:gapX,
-    "--pad-top":empty||!fullY?0:gapY, "--pad-bottom":empty?0:gapY,
-  })) card.style.setProperty(key,value+"px");
+  card.style.setProperty("--inner",size+"px");
+  card.style.setProperty("--title-top",titleTop+"px");
   card.style.setProperty("--across",empty?1:usedCols);
   card.style.setProperty("--down",empty?1:usedRows);
-  card.style.setProperty("--folder-align",empty?"center":fullY?"start":"end");
-  card.style.setProperty("--folder-justify",empty?"center":"start");
+  card.style.setProperty("--folder-align",align);
+  card.style.setProperty("--folder-justify",justify);
   const visible=tiles.length>capacity?capacity-1:tiles.length;
   if (view.visible===visible) return;
   view.visible=visible;

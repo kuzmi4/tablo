@@ -4,7 +4,7 @@
   --folder-pad:11px; --folder-gap:8px;
   --folder-pad-tiny:6px; --folder-gap-tiny:3px;
   --folder-title:26px; --folder-title-tiny:19px;
-  --folder-title-slack:4px;
+  --folder-title-pad:4px; --folder-title-leading:1.2;
   --folder-title-size:13px; --folder-title-size-tiny:11px;
 }
 .topbar { width:calc(100% - 48px); min-height:60px; justify-content:flex-end }
@@ -148,18 +148,18 @@
   backdrop-filter:blur(16px); box-shadow:inset 0 0 0 1px light-dark(#ffffff88,#ffffff20),0 3px 12px #142c4008;
 }
 #tiles.organized .group-label {
-  position:absolute; inset:var(--inset) 0 auto; margin-inline:auto; z-index:2;
-  width:calc(100% - var(--inset)*2 - 12px); height:calc(var(--heading) - var(--folder-title-slack));
-  display:block; padding:0; text-align:center; font-size:var(--folder-title-size);
-  line-height:1.2; white-space:nowrap; font-weight:550; text-shadow:none;
+  position:absolute; inset:var(--title-top,11px) 12px auto; z-index:2;
+  height:auto; display:block; padding:0; text-align:center;
+  font-size:var(--folder-title-size); line-height:var(--folder-title-leading);
+  white-space:nowrap; font-weight:550; text-shadow:none;
 }
-#tiles.organized .small-folder .group-label { font-size:var(--folder-title-size-tiny); width:calc(100% - var(--inset)*2 - 4px) }
+#tiles.organized .small-folder .group-label { font-size:var(--folder-title-size-tiny) }
 #tiles.organized .group-label::after { content:none }
 #tiles.organized .group-label:focus-visible { outline:2px solid var(--outline); border-radius:4px }
 #tiles.organized .nameless .group-label { height:1px; width:1px; opacity:0 }
 #tiles.organized .group:has(.group-label:focus-visible) { outline:2px solid var(--outline) }
 #tiles.organized .mini-grid {
-  position:absolute; inset:var(--heading) 0 0; width:auto; height:auto; min-width:0;
+  position:absolute; inset:0; width:auto; height:auto; min-width:0;
   grid-template:repeat(var(--down),var(--inner)) / repeat(var(--across),var(--inner));
   column-gap:var(--gap-x,0); row-gap:var(--gap-y,0);
   padding:var(--pad-top,0) var(--pad-right,0) var(--pad-bottom,0) var(--pad-left,0);
