@@ -5,7 +5,7 @@ const currentKey = "tablo.current";
 const previousKey = "tablo.previous";
 const writeLock = "tablo-write";
 let activeRevision;
-let undoButton;
+let undoButton, redoButton;
 let recoveryDialog;
 let storageReady = false;
 
@@ -35,6 +35,7 @@ function showSnapshot(current, previous) {
   board = decodeSnapshot(current);
   activeRevision = current.revision;
   undoButton.disabled = !previous;
+  redoButton.disabled = !current.future?.length;
   storageReady = true;
   recoveryDialog?.close();
   recoveryDialog?.remove();
@@ -44,20 +45,33 @@ function showSnapshot(current, previous) {
 
 // All writers, including migration and recovery, use one same-origin Web Lock.
 // Keep both generations in one set() so a failed write preserves the last good copy.
-async function commit(candidate, previous) {
+async function commit(candidate, previous, past = [], future = []) {
   const stored = await tileMedia.externalize(checkedBackup(candidate));
   const current = { schema: 2, revision: crypto.randomUUID(), board: stored };
   decodeSnapshot(current);
-  await chrome.storage.local.set({ [currentKey]: current, [previousKey]: previous });
+  // Keep the immediate backup independently recoverable and never nest stacks.
+  const snapshot = item => ({ schema: 2, revision: item.revision, board: item.board });
+  previous = previous ? snapshot(previous) : null;
+  current.past = past.slice(-19).map(snapshot);
+  current.future = future.slice(-20).map(snapshot);
+  while (true) {
+    try {
+      await chrome.storage.local.set({ [currentKey]: current, [previousKey]: previous });
+      break;
+    } catch (error) {
+      if (!/quota/i.test(error.message) || !(current.past.length || current.future.length)) throw error;
+      (current.past.length ? current.past : current.future).shift();
+    }
+  }
   showSnapshot(current, previous);
   try {
-    await tileMedia.prune([stored, previous?.board].filter(Boolean));
+    await tileMedia.prune([stored, previous?.board, ...current.past.map(x => x.board), ...current.future.map(x => x.board)].filter(Boolean));
   } catch {
     // Cleanup can be retried on the next commit. The board is already saved.
   }
 }
 
-async function changeBoard(transform, expectedRevision, preserveUndo=false) {
+async function changeBoard(transform, expectedRevision, preserveUndo=false, direction="") {
   if (!storageReady) return false;
   try {
     return await navigator.locks.request(writeLock, async () => {
@@ -68,9 +82,26 @@ async function changeBoard(transform, expectedRevision, preserveUndo=false) {
         showSnapshot(current, state[previousKey]);
         throw new Error("Табло уже изменилось в другой вкладке. Проверь изменения и повтори действие.");
       }
-      const candidate = transform(latest, state[previousKey]);
+      const past = [...(current.past || [])];
+      const future = [...(current.future || [])];
+      const previous = state[previousKey];
+      if (direction === "undo") {
+        if (!previous) return false;
+        await commit(decodeSnapshot(previous), past.pop(), past, [...future, current]);
+        return true;
+      }
+      if (direction === "redo" && !future.length) return false;
+      const candidate = direction === "redo" ? decodeSnapshot(future.pop()) : transform(latest, previous);
       if (!candidate) return false;
-      await commit(candidate, preserveUndo ? state[previousKey] ?? null : current);
+      if (!expectedRevision && !direction) {
+        const ids = new Set([...current.board.tiles, ...(current.board.groups || [])].map(x => x.id));
+        const now = Date.now();
+        for (const item of [...candidate.tiles, ...(candidate.groups || [])]) {
+          if (!ids.has(item.id)) item.added = now;
+        }
+      }
+      if (preserveUndo) await commit(candidate, previous, past, future);
+      else await commit(candidate, current, previous ? [...past, previous] : past, direction ? future : []);
       return true;
     });
   } catch (error) {
@@ -91,8 +122,15 @@ function save(next) {
 
 async function undoLastChange(revision = activeRevision) {
   if (!storageReady || undoButton.disabled) return false;
-  const restored = await changeBoard((latest, previous) => decodeSnapshot(previous), revision);
+  const restored = await changeBoard(null, revision, false, "undo");
   if (restored) notify("Восстановлена предыдущая версия табло.");
+  return restored;
+}
+
+async function redoLastChange() {
+  if (!storageReady || redoButton.disabled) return false;
+  const restored = await changeBoard(null, activeRevision, false, "redo");
+  if (restored) notify("Изменение повторено.");
   return restored;
 }
 
@@ -202,7 +240,9 @@ async function startBoardStorage() {
   }, true);
   undoButton = button("Вернуть предыдущую версию табло", "button setting-action", () => undoLastChange());
   undoButton.disabled = true;
-  $("#backup").after(undoButton);
+  redoButton = button("Повторить изменение", "button setting-action", () => redoLastChange());
+  redoButton.disabled = true;
+  $("#backup").after(undoButton, redoButton);
   try {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== "local" || !(currentKey in changes)) return;

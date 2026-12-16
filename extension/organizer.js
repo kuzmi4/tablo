@@ -29,7 +29,7 @@ function shape(count,size,columns,compact) {
 
 // Reserve explicit positions first. A cursor per shape fills earlier gaps without
 // moving previously placed cards or changing the saved reading order.
-function packCells(items,columns,pins=[]) {
+function packCells(items,columns,pins=[],ordered=false) {
   const occupied = [], placed = new Map(), cursors = new Map();
   const byId = new Map(items.map(item=>[item.id,item]));
   function put(item,x,y) {
@@ -47,7 +47,7 @@ function packCells(items,columns,pins=[]) {
   }
   for (const item of items) {
     if (placed.has(item.id)) continue;
-    const key = item.w*10+item.h;
+    const key = ordered ? 0 : item.w*10+item.h;
     let index = cursors.get(key)||0;
     while (!put(item,index%columns,Math.floor(index/columns))) index++;
     cursors.set(key,index+1);
@@ -219,7 +219,12 @@ function arrangeFolders() {
     return {id:card.dataset.id,count:view?.tiles.length,size:view?.group.size};
   });
   const session=resizeSession;
-  const state=session?.preview || layoutBoard(items,limit,budget,prefs.layout,board.positions||[]);
+  const pins = board.sort ? [] : board.positions || [];
+  let state=session?.preview || layoutBoard(items,limit,budget,prefs.layout,pins);
+  // A smaller card must not backfill a gap ahead of an earlier sorted folder.
+  if (!session && (board.sort || (board.ordered && !pins.length))) {
+    state = packCells(items.map(({id})=>({id,...state.placed.get(id)})),state.columns,[],true);
+  }
   // Use the entire grid even before the first move on a sparse board.
   if(state.columns<limit) {
     const offset=Math.floor((limit-state.columns)/2);
@@ -252,7 +257,7 @@ function saveFolderSize(id,size,positions) {
     const group=next.groups.find(g=>g.id===id);
     if(!group) return false;
     group.size=size;
-    if(positions && (next.prefs.layout==="fixed" || next.positions?.length)) next.positions=positions;
+    if(!next.sort && positions && (next.prefs.layout==="fixed" || next.positions?.length)) next.positions=positions;
   }).then(ok=>{if(ok)notify(size==="auto"?"Включён автоматический размер.":"Размер папки сохранён.",true);});
 }
 

@@ -45,6 +45,17 @@ function tab() {
   assert.equal(await a.undoLastChange(),false);
   assert.equal(await b.undoLastChange(),true);
   assert.equal(store["tablo.current"].board.tiles.map(t=>t.id).join(","),"old,a");
+  assert.equal(await b.undoLastChange(),true);
+  assert.equal(await b.undoLastChange(),false);
+  assert.equal(await b.redoLastChange(),true);
+  assert.equal(await b.redoLastChange(),true);
+  assert.equal(store["tablo.current"].board.tiles.map(t=>t.id).join(","),"old,a,b");
+  assert.equal(await b.undoLastChange(),true);
+  assert.equal(await b.update(x=>{x.theme="system"}),true);
+  assert.equal(await b.redoLastChange(),false);
+  for (let i=0;i<24;i++) await b.update(x=>{x.index=i});
+  assert.equal(store["tablo.current"].past.length,19);
+  assert.ok(store["tablo.current"].past.every(x=>!x.past && !x.future));
   failures=true;
   const before=JSON.stringify(store);
   assert.equal(await b.update(x=>{x.theme="dark"}),false);

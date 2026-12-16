@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Tablo — Табло",
   "description": "Новая вкладка с карточками сайтов, папками и свободной сеткой. Настройте фон и расположение ссылок под себя.",
-  "version": "5.0.8",
+  "version": "5.1.0",
   "chrome_url_overrides": {
     "newtab": "index.html"
   },

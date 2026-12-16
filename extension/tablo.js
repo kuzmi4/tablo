@@ -14,6 +14,7 @@ const ui = {
 };
 
 const icons = {
+  sort: '<path d="M2 3h7M2 7h5M2 11h3M12 2v12m-3-3 3 3 3-3"/>',
   select: '<circle cx="8" cy="8" r="6.3"/><path d="m5 8 2 2 4-4"/>',
   settings: '<path d="M2 5h3m3 0h6M2 11h6m3 0h3"/><circle cx="6.5" cy="5" r="1.6"/><circle cx="9.5" cy="11" r="1.6"/>',
   focus: '<path d="M2 6V3q0-1 1-1h3m4 0h3q1 0 1 1v3m0 4v3q0 1-1 1h-3m-4 0H3q-1 0-1-1v-3"/><circle cx="8" cy="8" r="2"/>',
@@ -94,11 +95,11 @@ function siteUrl(raw) {
 }
 
 const colors = ["Авто", "Мята", "Лёд", "Лаванда", "Персик", "Песок", "Нейтральный"];
-const backgrounds = ["mist", "sage", "sea", "iris"];
+const backgrounds = ["mist", "sage", "sea", "iris", "dune", "orbit", "fold", "aurora", "contour", "grid"];
 function preferences(data = {}) {
   if (!data || typeof data !== "object") data = {};
   const photo = tileMedia.reference(data.photo);
-  const walls = [...backgrounds, "daily", "plain"];
+  const walls = [...backgrounds, "random", "daily", "plain"];
   if (photo) walls.push("photo");
   return {
     photo, wall: walls.includes(data.wall) ? data.wall : "mist",
@@ -111,6 +112,15 @@ function preferences(data = {}) {
   };
 }
 
+function sortFields(row, allowSort=true) {
+  const fields = {};
+  if (Number.isSafeInteger(row.added) && row.added>0) fields.added = row.added;
+  const rule = row.sort;
+  if (allowSort && ["usage","date","name"].includes(rule?.by)) {
+    fields.sort = { by:rule.by, desc:rule.desc===true, first:rule.first!==false };
+  }
+  return fields;
+}
 function checkedBackup(data) {
   if (data?.version !== 1 || !themes.includes(data.theme) ||
       !Array.isArray(data.groups) || !Array.isArray(data.tiles) || !Array.isArray(data.order)) {
@@ -125,17 +135,17 @@ function checkedBackup(data) {
   };
   const groups = data.groups.map(row => {
     if (!validText(row?.name, 512)) throw new Error("В резервной копии есть некорректная группа.");
-    return { id: claimId(row.id), name: row.name.trim(), size: folderSize(row.size), showName: row.showName!==false, color: colors.includes(row.color) ? row.color : colors[0], sample: row.sample === true };
+    return { ...sortFields(row), id: claimId(row.id), name: row.name.trim(), size: folderSize(row.size), showName: row.showName!==false, color: colors.includes(row.color) ? row.color : colors[0], sample: row.sample === true };
   });
   const groupIds = new Set(groups.map(group => group.id));
   const tiles = data.tiles.map(row => {
     if (!validText(row?.title, 80) || !validText(row.url, 4096) ||
         (row.group !== "" && !groupIds.has(row.group))) throw new Error("В резервной копии есть некорректная ссылка.");
-    return { ...tileMedia.fields(row), id: claimId(row.id), title: row.title.trim(), url: siteUrl(row.url), group: row.group, sample: row.sample === true };
+    return { ...sortFields(row,false), ...tileMedia.fields(row), id: claimId(row.id), title: row.title.trim(), url: siteUrl(row.url), group: row.group, sample: row.sample === true };
   });
   const boardIds = [...groupIds, ...tiles.filter(tile => !tile.group).map(tile => tile.id)];
   const allowed = new Set(boardIds);
-  return { version: 1, positions: cleanPositions(data.positions,boardIds), prefs: preferences(data.prefs), theme: data.theme, groups, tiles, order: [...new Set([...data.order.filter(id => allowed.has(id)), ...boardIds])] };
+  return { version: 1, ...sortFields(data), ordered:data.ordered===true, positions: cleanPositions(data.positions,boardIds), prefs: preferences(data.prefs), theme: data.theme, groups, tiles, order: [...new Set([...data.order.filter(id => allowed.has(id)), ...boardIds])] };
 }
 
 let board = starterBoard();
@@ -185,6 +195,7 @@ function monogram(tile) {
 function linkFor(tile, compact = false) {
   const link = element("a");
   link.href = tile.url;
+  for (const type of ["click","auxclick"]) link.addEventListener(type,event=>recordOpening(tile,event));
   if (board.prefs.newTab) {
     link.target = "_blank";
     link.rel = "noopener";
@@ -201,6 +212,7 @@ function linkFor(tile, compact = false) {
 }
 
 initFolders();
+initQuality();
 const folderObserver = new ResizeObserver(arrangeFolders);
 folderObserver.observe(ui.tiles);
 folderObserver.observe($(".hero"));
@@ -215,6 +227,9 @@ function render(refreshPreferences = true) {
   }
   selectedResult = -1;
   const query = ui.query.value.trim().toLocaleLowerCase("ru");
+  $("#sort-board").hidden = !!query;
+  $("#sort-board").classList.toggle("active",!!board.sort);
+  $("#sort-board").title = board.sort ? "Автосортировка включена" : "Сортировка";
   $("#tiles-heading").textContent = query ? "Результаты поиска" : "Мои сайты";
   if (query) {
     boardSearch.display(board, query);
@@ -224,8 +239,8 @@ function render(refreshPreferences = true) {
     const groups = new Map(board.groups.map(item => [item.id, item]));
     const members = new Map(board.groups.map(item => [item.id, []]));
     for (const tile of board.tiles) members.get(tile.group)?.push(tile);
-    for (const id of board.order) {
-      if (groups.has(id)) ui.tiles.append(groupCard(groups.get(id), members.get(id)));
+    for (const id of boardOrder(board)) {
+      if (groups.has(id)) ui.tiles.append(groupCard(groups.get(id), sortedItems(members.get(id),groups.get(id).sort,board)));
       else if (tiles.has(id)) ui.tiles.append(tileCard(tiles.get(id), ui.tiles));
     }
     if (!board.order.length) ui.tiles.append(addCard());
@@ -256,7 +271,7 @@ function positions() {
   const creatingFolder = group === newFolderValue;
   $("#new-folder-field").hidden = !creatingFolder;
   fields.newFolder.required = creatingFolder;
-  ui.position.hidden = creatingFolder;
+  ui.position.hidden = creatingFolder || !!(group ? board.groups.find(g=>g.id===group)?.sort : board.sort);
   const selected = board.tiles.find(tile => tile.id === editedId);
   const ids = group ? board.tiles.filter(tile => tile.group === group).map(tile => tile.id) : board.order;
   const index = ids.indexOf(editedId);
@@ -283,6 +298,7 @@ function editTile(tile = null, defaultGroup = openGroup) {
   $("#delete-tile").hidden = !tile;
   $("#tile-error").textContent = "";
   tileMedia.edit(tile);
+  watchDraft(ui.tileDialog);
   ui.tileDialog.showModal();
   (tile ? fields.title : fields.url).focus();
 }
@@ -336,7 +352,7 @@ ui.tileForm.addEventListener("submit", async event => {
       next.groups.push({ id: group, name: folderName, sample: false });
       next.order.push(group);
     }
-    const tile = { ...appearance, id, title, url, group, sample: false };
+    const tile = { ...appearance, added:latest?.added, id, title, url, group, sample: false };
     const peers = group ? next.tiles.filter(entry => entry.group === group).map(entry => entry.id) : next.order;
     const beforeId = peers.filter(peer => peer !== id)[position];
     moveTile(next, tile, group, beforeId);
@@ -524,11 +540,14 @@ function folderColor(group) {
   return 1 + [...group.id].reduce((sum, char) => sum + char.codePointAt(0), 0) % 5;
 }
 
+const randomWall = backgrounds[Math.floor(Math.random() * backgrounds.length)];
+
 function setWallpaper() {
   const { wall, photo } = board.prefs;
   const now = new Date();
   const day = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000;
-  root.dataset.wall = wall === "daily" ? backgrounds[day % backgrounds.length] : wall;
+  root.dataset.wall = wall === "random" ? randomWall
+    : wall === "daily" ? backgrounds[day % backgrounds.length] : wall;
   tileMedia.wallpaper(wall === "photo" ? photo : "");
 }
 
@@ -567,7 +586,7 @@ $("#reset-grid").addEventListener("click", async ()=>{
 
 function setPrefs(changes) {
   return update(next => {
-    if (changes.layout==="fixed" && !next.positions?.length && layoutState) next.positions=positionsOf(layoutState);
+    if (!next.sort && changes.layout==="fixed" && !next.positions?.length && layoutState) next.positions=positionsOf(layoutState);
     Object.assign(next.prefs, changes);
   });
 }
@@ -697,7 +716,7 @@ $("#search-form").addEventListener("submit", async event => {
   }
 });
 document.addEventListener("keydown", event => {
-  if ($("dialog[open]") || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+  if ($("dialog:modal") || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
   if (event.key === "Escape") {
     if (ui.query.value) {
       event.preventDefault();
@@ -716,13 +735,6 @@ document.addEventListener("keydown", event => {
   if (event.key === "/") {
     event.preventDefault();
     ui.query.focus();
-  }
-});
-ui.folderDialog.addEventListener("click", event => {
-  if (event.target !== ui.folderDialog) return;
-  const rect = ui.folderDialog.getBoundingClientRect();
-  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
-    ui.folderDialog.close();
   }
 });
 startBoardStorage().then(()=>{ if(storageReady) upgradeIconsOnce().catch(()=>{}); });

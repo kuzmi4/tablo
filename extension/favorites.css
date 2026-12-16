@@ -294,3 +294,22 @@
   from { clip-path:polygon(0 0,0 0,-55% 100%,0 100%) }
   to { clip-path:polygon(0 0,155% 0,100% 100%,0 100%) }
 }
+
+.card-actions {
+  position:fixed; inset:auto; margin:0; padding:5px; width:min(240px,95vw); max-height:90vh;
+  color:var(--ink); background:var(--surface); border:1px solid var(--line);
+  border-radius:14px; box-shadow:0 10px 38px #0002;
+}
+.card-actions .button { display:flex; justify-content:flex-start; width:100%; padding:9px 12px; background:transparent }
+.card-actions .button:is(:hover,:focus-visible) { background:var(--soft) }
+#sort-board.active,#sort-folder.active { background:var(--primary); color:var(--primary-ink) }
+#sort-dialog .dialog-actions { flex-wrap:wrap }
+@media (prefers-reduced-motion:no-preference) {
+  [data-motion=true] #tiles.organized.guides .tile { transition:translate .16s ease-out }
+}
+#hd-progress.background-job {
+  position:fixed; inset:auto 16px 16px auto; margin:0; z-index:20;
+  width:min(340px,calc(100vw - 32px)); padding:16px;
+}
+#hd-progress.background-job h2 { font-size:15px }
+#hd-progress.background-job p { margin:4px 0; font-size:13px }

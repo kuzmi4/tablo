@@ -18,7 +18,7 @@ function shape(count,size,columns,compact) {
 
 // Reserve explicit positions first. A cursor per shape fills earlier gaps without
 // moving previously placed cards or changing the saved reading order.
-function packCells(items,columns,pins=[]) {
+function packCells(items,columns,pins=[],ordered=false) {
   const occupied = [], placed = new Map(), cursors = new Map();
   const byId = new Map(items.map(item=>[item.id,item]));
   function put(item,x,y) {
@@ -36,7 +36,7 @@ function packCells(items,columns,pins=[]) {
   }
   for (const item of items) {
     if (placed.has(item.id)) continue;
-    const key = item.w*10+item.h;
+    const key = ordered ? 0 : item.w*10+item.h;
     let index = cursors.get(key)||0;
     while (!put(item,index%columns,Math.floor(index/columns))) index++;
     cursors.set(key,index+1);

@@ -267,11 +267,28 @@ async function findArtwork(site, batchSignal, pending=new Map(), minimum=16, hin
 }
 
 // One permission prompt per batch and one lookup per HTTPS origin.
+let gatheringIcons = false;
 async function collectArtwork(entries, importing = false) {
+  if (gatheringIcons) return new Map();
   const roots = [...new Set(entries.map(entry => new URL(entry.url)).filter(u => u.protocol === "https:").map(u => u.origin))];
   const images = new Map();
   if (!roots.length) return images;
+  gatheringIcons = true;
   const dialog = $("#hd-progress");
+  const minimize = document.getElementById("hd-hide");
+  const refresh = document.getElementById("refresh-hd");
+  const popular = document.getElementById("import-popular");
+  refresh.disabled = popular.disabled = true;
+  let background = false;
+  minimize.onclick = () => {
+    background = true;
+    dialog.close();
+    if (importing) $("#popular").close();
+    ui.settings.close();
+    minimize.hidden = true;
+    dialog.classList.add("background-job");
+    dialog.show();
+  };
   const bar = dialog.querySelector("progress");
   const status = dialog.querySelector("p");
   const controller = new AbortController();
@@ -281,7 +298,10 @@ async function collectArtwork(entries, importing = false) {
   const stop = $("#hd-stop");
   stop.textContent = importing ? "Продолжить без ожидания" : "Сохранить найденные";
   stop.onclick = () => controller.abort();
-  dialog.oncancel = event => { event.preventDefault(); controller.abort(); };
+  dialog.oncancel = event => {
+    event.preventDefault();
+    controller.abort();
+  };
   bar.max = roots.length;
   bar.value = 0;
   status.textContent = "Ожидаем разрешения Chrome…";
@@ -313,14 +333,17 @@ async function collectArtwork(entries, importing = false) {
     ]);
     status.textContent = "Проверяем сайты…";
     await runQueue();
-    if(!signal.aborted && pending.size && await approveHosts(pending)){
+    if(!background && !signal.aborted && pending.size && await approveHosts(pending)){
       queue=[...pending.keys()]; cursor=done=bar.value=0; bar.max=queue.length;
       status.textContent="Проверяем значки на CDN…";
       await runQueue();
     }
     return images;
   } finally {
-    stop.onclick = dialog.oncancel = null;
+    gatheringIcons = false;
+    refresh.disabled = popular.disabled = minimize.hidden = false;
+    if (background) dialog.classList.remove("background-job");
+    stop.onclick = dialog.oncancel = minimize.onclick = null;
     dialog.close();
   }
 }
@@ -336,7 +359,10 @@ function canRefreshIcon(tile) {
   return !tile.useInitials && !(tile.preview && tile.usePreview) && (!tile.icon || tile.autoIcon) && tile.url.startsWith("https://");
 }
 
-document.getElementById("refresh-hd").onclick = () => refreshIcons(false);
+document.getElementById("refresh-hd").onclick = async () => {
+  await refreshIcons(false);
+  if (!ui.settings.open && ui.fileStatus.textContent) notify(ui.fileStatus.textContent);
+};
 async function refreshIcons(automatic, visits) {
   const entries = board.tiles.filter(t=>canRefreshIcon(t) && (!visits || visits.has(new URL(t.url).origin)));
   {

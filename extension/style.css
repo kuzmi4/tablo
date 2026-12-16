@@ -190,16 +190,74 @@ main { width: min(924px, calc(100% - 64px)); }
 body { background: var(--bg); isolation: isolate; }
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1;
-  background: radial-gradient(ellipse at 9% 85%, #f9ae836e, transparent 56%),
-    radial-gradient(ellipse at 82% 74%, #80b5df82, transparent 53%),
-    radial-gradient(ellipse at 45% 88%, #cd99da78, transparent 66%), var(--bg);
+  background: var(--sky, var(--bg));
 }
-[data-wall=sage] body::before { background: radial-gradient(ellipse at 0 0, #9bceb184, transparent 70%), radial-gradient(ellipse at 95% 85%, #c4be7875, transparent 63%), var(--bg); }
-[data-wall=iris] body::before { background: radial-gradient(ellipse at 80% 10%, #b09eef92, transparent 68%), radial-gradient(ellipse at 15% 86%, #ed95b879, transparent 65%), var(--bg); }
-[data-wall=sea] body::before { background: radial-gradient(ellipse at 16% 75%, #42c8cf70, transparent 63%), radial-gradient(ellipse at 90% 30%, #619ce080, transparent 72%), var(--bg); }
+.landscape {
+  position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1;
+  pointer-events: none; display: none; fill: var(--ridge);
+}
+.landscape g { display: none; }
+[data-wall=mist] .mist, [data-wall=sage] .sage,
+[data-wall=sea] .sea, [data-wall=dune] .dune,
+:is([data-wall=mist],[data-wall=sage],[data-wall=sea],[data-wall=dune]) .landscape { display: block; }
+.landscape path:first-child { opacity: .16; }
+.landscape path:nth-child(2) { opacity: .24; }
+.landscape path:last-child { opacity: .38; }
+
+[data-wall=mist] {
+  --sky: radial-gradient(circle at 79% 59%, light-dark(#fffbe1,#ffd7ad) 6vmin, transparent 6.15vmin),
+    radial-gradient(ellipse at 79% 64%, light-dark(#ffbd8c,#a45656), transparent 49%),
+    linear-gradient(light-dark(#dce8fa,#101633), light-dark(#ffe0db,#774b65));
+  --ridge: light-dark(#61588e,#070f29);
+}
+[data-wall=sage] {
+  --sky: linear-gradient(155deg, light-dark(#d6eee7,#102f35), light-dark(#fff6c9,#536841));
+  --ridge: light-dark(#25765c,#002a28);
+}
+[data-wall=sea] {
+  --sky: linear-gradient(165deg, light-dark(#effaff,#0d193c), light-dark(#8fede1,#147785));
+  --ridge: light-dark(#1464aa,#021844);
+}
+[data-wall=dune] {
+  --sky: linear-gradient(light-dark(#f6e5d6,#251928), light-dark(#ffcc90,#a45334));
+  --ridge: light-dark(#b34422,#390f20);
+}
+[data-wall=iris] {
+  --petal: light-dark(#aa65d645,#bb85ff36);
+  --sky: radial-gradient(ellipse 66% 82% at 0 100%, var(--petal) 99.8%, transparent),
+    radial-gradient(ellipse 42% 115% at 0 100%, var(--petal) 99.8%, transparent),
+    radial-gradient(ellipse 60% 75% at 100% 0, var(--petal) 99.8%, transparent),
+    linear-gradient(130deg, light-dark(#e2ddff,#201742), light-dark(#ffdae5,#512443));
+}
+[data-wall=orbit] {
+  --sky: radial-gradient(circle at 82% 74%, light-dark(#ffba86,#c37b55) 7vmin, transparent 7.2vmin),
+    repeating-radial-gradient(ellipse 42% 34% at 82% 74%, transparent 0 calc(32% - 1px), light-dark(#85554038,#ffcbaa55) 32%, transparent calc(32% + 1px)),
+    linear-gradient(135deg, light-dark(#e4e6fa,#101733), light-dark(#ffe4cc,#402841));
+}
+[data-wall=fold] {
+  --sky: conic-gradient(from 25deg at 18% 82%, transparent 0 44deg, #768dcc30 44deg 73deg,
+    transparent 73deg 104deg, #6794bc55 104deg 152deg, #94c2ce44 152deg 254deg,
+    #396bac44 254deg 305deg, #ffffff19 305deg),
+    linear-gradient(125deg, light-dark(#b6d6f9,#14335a), light-dark(#f3f5ff,#18182c));
+}
+[data-wall=aurora] {
+  --sky: radial-gradient(ellipse 85% 130% at 12% -55%, transparent 65%, #44ebbb66 72%, transparent 88%),
+    radial-gradient(ellipse 80% 130% at 94% 155%, transparent 61%, #9982fd80 73%, transparent 95%),
+    linear-gradient(155deg, light-dark(#c5f1fa,#062737), light-dark(#ebe4ff,#1f1744));
+}
+[data-wall=contour] {
+  --sky: repeating-radial-gradient(ellipse 65% 45% at -8% 95%, transparent 0 calc(7% - 1px), light-dark(#21695344,#76ecce44) 7%, transparent calc(7% + 1px)),
+    linear-gradient(45deg, light-dark(#b6e3d7,#09463e), light-dark(#faf6e9,#161e29));
+}
+[data-wall=grid] {
+  --rule: light-dark(#36639017,#92cbff18);
+  --sky: linear-gradient(var(--rule) 1px, transparent 1px) center / 24px 24px,
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px) center / 24px 24px,
+    radial-gradient(circle, light-dark(#fff,#212f44), light-dark(#d5e5f7,#0d1828));
+}
 [data-wall=plain] body::before { background: var(--bg); }
 [data-wall=photo] body::before { background: linear-gradient(color-mix(in srgb, var(--veil) 72%, transparent), color-mix(in srgb, var(--veil) 43%, transparent)), var(--photo) center / cover; }
-:root[data-theme=dark] body::before { opacity: .68; }
+:root[data-theme=dark][data-wall=photo] body::before { opacity: .68; }
 :root[data-theme=dark] body { background: var(--bg); }
 .tools, .choices, dialog label.check { display: flex; align-items: center; gap: 8px; }
 .choices label { flex: 1; min-width: 0; }

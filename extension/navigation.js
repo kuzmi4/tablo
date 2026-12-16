@@ -42,9 +42,10 @@ document.addEventListener("keydown", event => {
   const dialog = document.querySelector("dialog:modal");
   if (dialog && (dialog.id !== "folder-dialog" || !dialog.contains(event.target))) return;
   if (event.metaKey || event.ctrlKey) {
-    if (event.code === "KeyZ" && !event.shiftKey && !event.repeat) {
+    if (event.code === "KeyZ" && !event.repeat) {
       event.preventDefault();
-      undoLastChange();
+      if (event.shiftKey) redoLastChange();
+      else undoLastChange();
     }
     return;
   }

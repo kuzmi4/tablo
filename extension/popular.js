@@ -167,11 +167,13 @@ function setupPopular() {
       if (!count) status.textContent = "Все выбранные сайты уже есть на табло.";
       return;
     }
-    dialog.close();
-    ui.settings.close();
-    ui.query.value = "";
-    if (focusMode) toggleFocus();
-    else render(false);
+    if (dialog.open) {
+      dialog.close();
+      ui.settings.close();
+      ui.query.value = "";
+      if (focusMode) toggleFocus();
+      else render(false);
+    }
     notify("Добавлено сайтов: " + count + (hd ? " · Значков: " + enhanced : ""), true);
   };
 }
