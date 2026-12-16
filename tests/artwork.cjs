@@ -108,3 +108,45 @@ async function testArtworkAccess() {
   console.log("PASS artwork permissions and redirect handling");
 }
 testArtworkAccess().catch(error => { console.error(error); process.exitCode = 1; });
+
+async function testStopArtwork() {
+  const bar={}, status={}, stop={};
+  const dialog={
+    querySelector:selector=>selector==="progress"?bar:status,
+    showModal(){this.open=true;}, close(){this.open=false;}
+  };
+  let release;
+  const blocked=new Promise(resolve=>{release=resolve;});
+  const context=vm.createContext({
+    URL,AbortController,document:{getElementById:()=>({})},
+    $:id=>id==="#hd-progress"?dialog:stop, variants:url=>[url],
+    chrome:{permissions:{request:()=>Promise.resolve(true)}}
+  });
+  vm.runInContext(fs.readFileSync("extension/artwork.js","utf8"),context);
+  context.findArtwork=async root=>root==="https://fast.test"?"saved":blocked;
+  context.iconSize=value=>value?128:0;
+  const entries=[{url:"https://fast.test"},{url:"https://slow.test"}];
+  const tick=()=>new Promise(resolve=>setImmediate(resolve));
+  const result=context.collectArtwork(entries,true);
+  await tick();
+  assert.equal(bar.value,1);
+  stop.onclick();
+  await tick();
+  assert.equal(dialog.open,false);
+  const icons=await result;
+  assert.equal(icons.get("https://fast.test"),"saved");
+
+  context.chrome.permissions.request=()=>new Promise(()=>{});
+  const next=context.collectArtwork(entries,true);
+  release("late");
+  await tick();
+  assert.equal(icons.size,1);
+  assert.equal(bar.value,0);
+  assert.equal(dialog.open,true);
+  dialog.oncancel({preventDefault(){}});
+  await tick();
+  assert.equal(dialog.open,false);
+  assert.equal((await next).size,0);
+  console.log("PASS stop artwork during lookup and permission prompt, ignore late results");
+}
+testStopArtwork().catch(error=>{console.error(error);process.exitCode=1;});

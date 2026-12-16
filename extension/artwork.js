@@ -276,6 +276,8 @@ async function collectArtwork(entries, importing = false) {
   const status = dialog.querySelector("p");
   const controller = new AbortController();
   const {signal} = controller;
+  // Chrome APIs and image decoding may still be pending after fetch is aborted.
+  const stopped = new Promise(resolve => signal.addEventListener("abort", () => resolve(false), {once:true}));
   const stop = $("#hd-stop");
   stop.textContent = importing ? "Продолжить без ожидания" : "Сохранить найденные";
   stop.onclick = () => controller.abort();
@@ -286,7 +288,8 @@ async function collectArtwork(entries, importing = false) {
   dialog.showModal();
   try {
     const origins = [...new Set(roots.flatMap(variants).map(artworkOrigin))];
-    const granted = await chrome.permissions.request({origins}).catch(() => false);
+    const granted = await Promise.race([chrome.permissions.request({origins}).catch(() => false), stopped]);
+    if (signal.aborted) return images;
     const pending=new Map();
     let queue=roots;
     let cursor = 0, done = 0;
@@ -300,19 +303,24 @@ async function collectArtwork(entries, importing = false) {
             if(!signal.aborted && iconSize(icon)>=iconSize(images.get(root))) images.set(root,icon);
           };
         } catch { /* Keep the current icon for this site. */ }
+        if (signal.aborted) return;
         bar.value = ++done;
         status.textContent = "Проверено " + done + " из " + queue.length + " · Найдено: " + images.size;
       }
     }
+    const runQueue = () => Promise.race([
+      Promise.all(Array.from({length:Math.min(4,queue.length)},worker)), stopped
+    ]);
     status.textContent = "Проверяем сайты…";
-    await Promise.all(Array.from({length:Math.min(4,roots.length)},worker));
+    await runQueue();
     if(!signal.aborted && pending.size && await approveHosts(pending)){
       queue=[...pending.keys()]; cursor=done=bar.value=0; bar.max=queue.length;
       status.textContent="Проверяем значки на CDN…";
-      await Promise.all(Array.from({length:Math.min(4,queue.length)},worker));
+      await runQueue();
     }
     return images;
   } finally {
+    stop.onclick = dialog.oncancel = null;
     dialog.close();
   }
 }
