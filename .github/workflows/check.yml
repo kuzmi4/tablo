@@ -7,28 +7,81 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
+      - name: Validate release tag
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
+        shell: bash
+        run: |
+          version=$(jq -er .version extension/manifest.json)
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ || "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Expected a stable vX.Y.Z tag matching manifest version $version"
+            exit 1
+          fi
       - run: bash build.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: store-package
           path: tablo-store.zip
+          if-no-files-found: error
       - run: npm install --no-save --ignore-scripts playwright@1.56.1
       - run: npx playwright install chromium
       - run: node tests/browser.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: store-screenshot
           path: tablo.jpg
       - if: github.event_name == 'workflow_dispatch'
         run: node tests/website.mjs
       - if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: website-screenshot
           path: website.jpg
+
+  # Push vX.Y.Z on the version commit. Branch pushes, PRs and manual checks never publish.
+  release:
+    needs: package
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: tablo-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: store-package
+      - name: Verify package and publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          mv tablo-store.zip tablo-chrome.zip
+          unzip -tq tablo-chrome.zip
+          version=$(unzip -p tablo-chrome.zip manifest.json | jq -er .version)
+          [[ "v$version" == "$tag" ]] || { echo "::error::Package version mismatch"; exit 1; }
+          sha256sum tablo-chrome.zip > SHA256SUMS
+
+          # Resolve annotated and lightweight tags to the commit tested by this run.
+          current=$(gh api "repos/$GH_REPO/commits/refs/tags/$tag" --jq .sha)
+          [[ "$current" == "$GITHUB_SHA" ]] || { echo "::error::Tag moved after checkout"; exit 1; }
+
+          latest=$(gh release view --json tagName --jq .tagName)
+          if [[ "$latest" == "$tag" || "$(printf '%s\n' "$latest" "$tag" | sort -V | tail -1)" != "$tag" ]]; then
+            echo "Skipping $tag because Latest is already $latest"
+            exit 0
+          fi
+
+          # With assets, gh uploads to a draft before publishing. Never overwrite an existing release.
+          gh release create "$tag" tablo-chrome.zip SHA256SUMS \
+            --verify-tag --latest --title "Tablo $version" --generate-notes \
+            --notes 'Для установки скачайте и распакуйте **tablo-chrome.zip**. [Установка и обновление](https://kuzmi4.github.io/tablo/install/).'
