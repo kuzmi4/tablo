@@ -13,7 +13,7 @@ vm.runInContext(tablo.slice(tablo.indexOf("function siteUrl"),tablo.indexOf("let
   ";this.api={siteUrl,preferences,checkedBackup}",ctx);
 const api=ctx.api;
 const plain=value=>JSON.parse(JSON.stringify(value));
-const defaults={photo:"",wall:"mist",layout:"adaptive",folderNames:true,pattern:"mix",columns:"auto",clock:true,motion:true,newTab:false,engine:"chrome"};
+const defaults={photo:"",wall:"mist",layout:"adaptive",folderNames:true,autoRemoveEmptyFolders:true,pattern:"mix",columns:"auto",clock:true,motion:true,newTab:false,engine:"chrome"};
 const valid=()=>({
   version:1,theme:"system",
   prefs:{wall:"sea",layout:"fixed",columns:"8",engine:"local",pattern:"gradient",clock:false,motion:false,newTab:true,folderNames:false},
@@ -32,8 +32,10 @@ assert.deepEqual(plain(board.tiles),[
   {id:"t2",title:"Mail",url:"https://mail.ru/path",group:"f1",sample:false},
 ]);
 assert.deepEqual(plain(board.order),["f1","t1"]);
-assert.deepEqual(plain(board.prefs),{photo:"",wall:"sea",layout:"fixed",folderNames:false,pattern:"gradient",columns:"8",clock:false,motion:false,newTab:true,engine:"local"});
+assert.deepEqual(plain(board.prefs),{photo:"",wall:"sea",layout:"fixed",folderNames:false,autoRemoveEmptyFolders:true,pattern:"gradient",columns:"8",clock:false,motion:false,newTab:true,engine:"local"});
 const nullPrefs=valid();
+nullPrefs.prefs={autoRemoveEmptyFolders:false};
+assert.equal(api.checkedBackup(nullPrefs).prefs.autoRemoveEmptyFolders,false);
 nullPrefs.prefs=null;
 assert.deepEqual(plain(api.checkedBackup(nullPrefs).prefs),defaults);
 assert.deepEqual(plain(api.preferences(null)),defaults);

@@ -12,10 +12,10 @@
 .tools,.board-actions { gap:3px }
 .tools .button,.board-actions .button {
   background:transparent; border:0; color:var(--ink); padding:0;
-  width:36px; height:36px; min-height:36px; border-radius:50%;
+  width:34px; height:34px; min-height:34px; border-radius:var(--control-radius);
   display:grid; place-items:center; opacity:.8;
 }
-:is(.tools,.board-actions) .button:hover,#add-tile {
+:is(.tools,.board-actions) .button:hover {
   background:color-mix(in srgb,var(--surface) 60%,transparent); opacity:1;
 }
 .tools button[aria-pressed=true] { background:var(--primary); color:var(--primary-ink) }
@@ -112,7 +112,7 @@
   .engine-picker::after { right:10px }
   .search input { font-size:14px }
 }
-.board-actions .button { flex:0 0 36px }
+.board-actions .button { flex:0 0 34px }
 
 /* Keep the middle clear for two letters. The outer shapes use unmixed brand colors. */
 [data-pattern="mosaic"] {
@@ -296,12 +296,25 @@
 }
 
 .card-actions {
-  position:fixed; inset:auto; margin:0; padding:5px; width:min(240px,95vw); max-height:90vh;
+  position:fixed; inset:auto; margin:0; padding:4px; width:min(216px,95vw); max-height:90vh;
   color:var(--ink); background:var(--surface); border:1px solid var(--line);
-  border-radius:14px; box-shadow:0 10px 38px #0002;
+  border-radius:10px; box-shadow:var(--panel-shadow);
 }
-.card-actions .button { display:flex; justify-content:flex-start; width:100%; padding:9px 12px; background:transparent }
+.card-actions .button {
+  display:flex; justify-content:flex-start; width:100%; min-height:31px; padding:5px 8px;
+  font-size:13px; font-weight:430; color:var(--ink); text-align:left; gap:9px;
+}
+.card-actions .icon { color:var(--muted) }
 .card-actions .button:is(:hover,:focus-visible) { background:var(--soft) }
+.card-actions .button.danger, .card-actions .danger .icon { color:var(--danger) }
+.card-actions .button.danger:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--danger) 9%,transparent) }
+.card-actions .separated { position:relative; margin-top:9px }
+.card-actions .separated::before {
+  content:""; position:absolute; inset:-5px 6px auto; height:1px; background:var(--line);
+}
+@media (pointer:coarse) {
+  .card-actions .button { min-height:44px }
+}
 #sort-board.active,#sort-folder.active { background:var(--primary); color:var(--primary-ink) }
 #sort-dialog .dialog-actions { flex-wrap:wrap }
 @media (prefers-reduced-motion:no-preference) {

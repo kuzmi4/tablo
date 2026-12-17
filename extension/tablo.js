@@ -13,22 +13,53 @@ const ui = {
   settings: $("#settings-dialog"), theme: $("#theme"), file: $("#file"), fileStatus: $("#file-status"),
 };
 
+/*! @tabler/icons 3.44.0 — outline SVG subset
+MIT License
+
+Copyright (c) 2020-2026 Paweł Kuna
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
 const icons = {
-  sort: '<path d="M2 3h7M2 7h5M2 11h3M12 2v12m-3-3 3 3 3-3"/>',
-  select: '<circle cx="8" cy="8" r="6.3"/><path d="m5 8 2 2 4-4"/>',
-  settings: '<path d="M2 5h3m3 0h6M2 11h6m3 0h3"/><circle cx="6.5" cy="5" r="1.6"/><circle cx="9.5" cy="11" r="1.6"/>',
-  focus: '<path d="M2 6V3q0-1 1-1h3m4 0h3q1 0 1 1v3m0 4v3q0 1-1 1h-3m-4 0H3q-1 0-1-1v-3"/><circle cx="8" cy="8" r="2"/>',
-  plus: '<path d="M8 3v10M3 8h10"/>',
-  arrow: '<path d="M2.5 8h11m-4.5-4.5L13.5 8 9 12.5"/>',
-  folders: '<path d="M1.5 4a1.5 1.5 0 0 1 1.5-1.5h3l2 2h5A1.5 1.5 0 0 1 14.5 6v6a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 12Z"/>',
-  close: '<path d="M4 4l8 8m0-8-8 8"/>',
-  more: '<path stroke-width="2.4" d="M3 8h.01M8 8h.01M13 8h.01"/>',
-  upload: '<path d="M8 10V2m-3 3 3-3 3 3M2 10v3h12v-3"/>',
-  download: '<path d="M8 2v8m-3-3 3 3 3-3M2 11v2h12v-2"/>',
+  "sort": "<path d=\"M3 9l4 -4l4 4m-4 -4v14\" /><path d=\"M21 15l-4 4l-4 -4m4 4v-14\" />",
+  "select": "<path d=\"M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14\" /><path d=\"M9 12l2 2l4 -4\" />",
+  "settings": "<path d=\"M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065\" /><path d=\"M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0\" />",
+  "focus": "<path d=\"M11.5 12a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0\" fill=\"currentColor\" /><path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\" />",
+  "plus": "<path d=\"M12 5l0 14\" /><path d=\"M5 12l14 0\" />",
+  "arrow": "<path d=\"M5 12l14 0\" /><path d=\"M13 18l6 -6\" /><path d=\"M13 6l6 6\" />",
+  "folders": "<path d=\"M9 3h3l2 2h5a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2\" /><path d=\"M17 16v2a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2h2\" />",
+  "close": "<path d=\"M18 6l-12 12\" /><path d=\"M6 6l12 12\" />",
+  "more": "<path d=\"M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /><path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /><path d=\"M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />",
+  "upload": "<path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2\" /><path d=\"M7 9l5 -5l5 5\" /><path d=\"M12 4l0 12\" />",
+  "download": "<path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2\" /><path d=\"M7 11l5 5l5 -5\" /><path d=\"M12 4l0 12\" />",
+  "open": "<path d=\"M5 19l2.757 -7.351a1 1 0 0 1 .936 -.649h12.307a1 1 0 0 1 .986 1.164l-.996 5.211a2 2 0 0 1 -1.964 1.625h-14.026a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v2\" />",
+  "adjust": "<path d=\"M4 10a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\" /><path d=\"M6 4v4\" /><path d=\"M6 12v8\" /><path d=\"M10 16a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\" /><path d=\"M12 4v10\" /><path d=\"M12 18v2\" /><path d=\"M16 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\" /><path d=\"M18 4v1\" /><path d=\"M18 9v11\" />",
+  "dissolve": "<path d=\"M21 17h-8l-3.5 -5h-6.5\" /><path d=\"M21 7h-8l-3.495 5\" /><path d=\"M18 10l3 -3l-3 -3\" /><path d=\"M18 20l3 -3l-3 -3\" />",
+  "trash": "<path d=\"M4 7l16 0\" /><path d=\"M10 11l0 6\" /><path d=\"M14 11l0 6\" /><path d=\"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12\" /><path d=\"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3\" />",
+  "external": "<path d=\"M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6\" /><path d=\"M11 13l9 -9\" /><path d=\"M15 4h5v5\" />",
+  "copy": "<path d=\"M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666\" /><path d=\"M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1\" />",
+  "edit": "<path d=\"M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4\" /><path d=\"M13.5 6.5l4 4\" />",
+  "move": "<path d=\"M3 21v-4a3 3 0 0 1 3 -3h5\" /><path d=\"M8 17l3 -3l-3 -3\" /><path d=\"M3 11v-5a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8\" />"
 };
 function drawIcon(node, name) {
   node.classList.add("icon");
-  node.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true">' + icons[name] + '</svg>';
+  node.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icons[name] + '</svg>';
 }
 for (const el of document.querySelectorAll("[data-icon]")) drawIcon(el, el.dataset.icon);
 
@@ -105,6 +136,7 @@ function preferences(data = {}) {
     photo, wall: walls.includes(data.wall) ? data.wall : "mist",
     layout: ["fixed","compact"].includes(data.layout) ? data.layout : "adaptive",
     folderNames: data.folderNames!==false,
+    autoRemoveEmptyFolders: data.autoRemoveEmptyFolders!==false,
     pattern: ["solid","blocks","circles","cross","stripes","mix","mosaic","slices","arcs","gradient"].includes(data.pattern) ? data.pattern : "mix",
     columns: /^(?:[3-9]|1[0-2])$/.test(String(data.columns)) ? String(data.columns) : "auto",
     clock: data.clock !== false, motion: data.motion !== false, newTab: data.newTab === true,
@@ -532,7 +564,7 @@ let focusMode = false;
 let selectedResult = -1;
 const engine = $("#engine");
 const root = document.documentElement;
-const checks = { folderNames: $("#folder-names"), clock: $("#clock-visible"), motion: $("#motion"), newTab: $("#new-tab") };
+const checks = { autoRemoveEmptyFolders: $("#auto-remove-empty-folders"), folderNames: $("#folder-names"), clock: $("#clock-visible"), motion: $("#motion"), newTab: $("#new-tab") };
 
 function folderColor(group) {
   const index = colors.indexOf(group.color);

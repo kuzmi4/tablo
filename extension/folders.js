@@ -56,6 +56,8 @@ let springTimer;
 function clearDropPreview() {
   clearTimeout(springTimer);
   if (!dropPreview) return;
+  dropPreview.preview?.remove();
+  dropPreview.hint?.remove();
   for (const card of dropPreview.shifted || []) card.style.removeProperty("translate");
   dropPreview.marker?.classList.remove("drop-before", "drop-after", "drop-into", "drop-pair");
   dropPreview.neighbor?.classList.remove("shift-left", "shift-right");
@@ -125,7 +127,19 @@ function insertionTarget(grid, event) {
     grid.style.setProperty("--drop-y",y*pitch+"px");
     grid.style.setProperty("--drop-w",(slot.w-1)*pitch+side+"px");
     grid.style.setProperty("--drop-h",(slot.h-1)*pitch+side+"px");
-    return {cell:[drag.id,x,y]};
+    const cell = [drag.id,x,y];
+    if (!drag.isFolder && !drag.source) {
+      const marker = event.target.closest(".tile[data-id]");
+      const id = marker?.dataset.id;
+      const pos = placed.get(id);
+      const localX = event.clientX-rect.left-start-x*pitch;
+      const localY = event.clientY-rect.top-y*pitch;
+      if (id && id !== drag.id && marker.parentElement === grid && !marker.classList.contains("group") &&
+          pos?.x === x && pos.y === y && localX > side*.18 && localX < side*.82 && localY >= 0 && localY < side) {
+        return {cell, marker, side:"hold", candidate:id};
+      }
+    }
+    return {cell};
   }
   grid.style.removeProperty("--drop-x");
   const cards = [...grid.querySelectorAll(".tile[data-id]")].filter(card => card.dataset.id !== drag.id);
@@ -162,10 +176,49 @@ function insertionTarget(grid, event) {
   return { marker: last, side: "after", beforeId: cards[cards.indexOf(last) + 1]?.dataset.id };
 }
 
+function pairBounds(state, id, compact) {
+  const {x,y} = state.placed.get(id);
+  const w = compact ? 1 : Math.min(2,state.limit);
+  return {x:Math.min(x,state.limit-w), y, w, h:compact ? 1 : 2};
+}
+
+function previewPair(target) {
+  const tiles = [target.candidate,drag.id].map(id => board.tiles.find(tile => tile.id === id));
+  if (tiles.some(tile => !tile)) return;
+  const group = {id:crypto.randomUUID(), name:"Новая папка", size:"2x2", showName:true, color:colors[0]};
+  const {side,pitch,limit} = layoutState;
+  const bounds = pairBounds(layoutState,target.candidate,board.prefs.layout==="compact");
+  const card = element("article","tile group pair-preview");
+  card.inert = true;
+  card.dataset.color = folderColor(group);
+  const grid = element("div","mini-grid");
+  card.append(element("span","group-label",group.name),grid);
+  fillFolder(card,{grid,tiles,group},bounds,side,pitch);
+  grid.lastElementChild.classList.add("incoming");
+  const start = (ui.tiles.clientWidth-limit*pitch+pitch-side)/2;
+  Object.assign(card.style,{
+    left:start+bounds.x*pitch+"px", top:bounds.y*pitch+"px",
+    width:side+(bounds.w-1)*pitch+"px", height:side+(bounds.h-1)*pitch+"px"
+  });
+  const hint = element("p","notice pair-hint","Отпусти, чтобы создать папку");
+  hint.setAttribute("role","status");
+  ui.tiles.append(card);
+  document.body.append(hint);
+  Object.assign(target,{preview:card,hint,group,bounds});
+}
+
 function showDropPreview(target) {
   if (dropPreview && dropPreview.marker === target?.marker && dropPreview.side === target?.side &&
       dropPreview.insertBefore === target?.insertBefore) return;
   clearDropPreview();
+  if (target?.candidate) {
+    dropPreview = target;
+    springTimer = setTimeout(() => {
+      if (!drag || dropPreview !== target) return;
+      previewPair(target);
+    }, 1000);
+    return;
+  }
   if (!target || target.cell) return;
   dropPreview = target;
   if (target.insertBefore) {
@@ -195,10 +248,32 @@ function showDropPreview(target) {
   if (target.neighbor) target.neighbor.classList.add(target.side === "before" ? "shift-left" : "shift-right");
 }
 
+function groupPair(next, pair, settings, bounds) {
+  const tiles = pair.map(key => next.tiles.find(tile => tile.id === key && !tile.group));
+  if (tiles.some(tile => !tile)) throw new Error("Плитки уже перемещены. Повтори действие.");
+  const id = settings.id ?? crypto.randomUUID();
+  next.groups.push({ id, ...settings, sample: false });
+  next.order.splice(next.order.indexOf(pair[0]), 0, id);
+  for (const tile of tiles) moveTile(next, tile, id);
+  if (!next.sort && bounds) {
+    // Reserve the new folder before neighboring pins can occupy its cells.
+    next.positions = [[id,bounds.x,bounds.y], ...positionsOf(layoutState).filter(([key]) => !pair.includes(key))];
+  } else if (!next.sort && layoutState && settings.size === "1x1") {
+    next.positions = positionsOf(layoutState).filter(([key]) => key !== pair[1])
+      .map(([key,x,y]) => [key === pair[0] ? id : key,x,y]);
+  }
+}
+
 async function finishDrop(grid, event, target) {
   if (!target) return;
   event.preventDefault();
   const moved = drag;
+  if (target.candidate && dropPreview?.group && target.marker === dropPreview.marker) {
+    const {group,bounds} = dropPreview;
+    endDrag();
+    if (await update(next => groupPair(next, [target.candidate, moved.id], group, bounds))) notify("Папка создана.", true);
+    return;
+  }
   const sorted = grid===ui.tiles ? board.sort : board.groups.find(g=>g.id===openGroup)?.sort;
   if (sorted && !target.folder && !target.other && (grid===ui.tiles ? !moved.source : moved.source===openGroup)) {
     endDrag();
@@ -414,9 +489,63 @@ function createFolderDialog(id, title) {
   return dialog;
 }
 
+function dissolveFolders(next, ids) {
+  const members = new Map(next.groups.filter(group => ids.has(group.id)).map(group => [group.id, []]));
+  if (!ids.size || members.size !== ids.size) throw new Error("Список папок изменился. Проверь выбор.");
+  const urls = new Set(next.tiles.filter(tile => !tile.group).map(tile => siteUrl(tile.url)));
+  for (const tile of next.tiles) {
+    if (!members.has(tile.group)) continue;
+    const url = siteUrl(tile.url);
+    if (urls.has(url)) {
+      const group = next.groups.find(g => g.id === tile.group);
+      throw new Error("В папке «" + group.name + "» повторяется адрес " + url + ". Папки не изменены.");
+    }
+    urls.add(url);
+    members.get(tile.group).push(tile.id);
+  }
+  for (const tile of next.tiles) if (ids.has(tile.group)) tile.group = "";
+  next.groups = next.groups.filter(group => !ids.has(group.id));
+  next.order = next.order.flatMap(key => members.get(key) ?? [key]);
+  next.positions = next.positions.filter(([id]) => !ids.has(id));
+}
+
+async function dissolveSelection(ids, editor) {
+  const count = board.tiles.filter(tile => ids.has(tile.group)).length;
+  const question = ids.size === 1 ? "Распустить папку?" : "Распустить выбранные папки (" + ids.size + ")?";
+  if (count && !confirm(question + " На табло вернутся все сайты (" + count + ").")) return;
+  if (await update(next => {
+    if (!count && next.tiles.some(tile => ids.has(tile.group))) {
+      throw new Error("В папке появились сайты. Проверь выбор.");
+    }
+    dissolveFolders(next, ids);
+  })) {
+    editor?.close();
+    notify(ids.size === 1 ? "Папка распущена." : "Распущено папок: " + ids.size, true);
+  }
+}
+
+async function removeFolder(id, erase, editor) {
+  if (!erase) return dissolveSelection(new Set([id]), editor);
+  const children = board.tiles.filter(tile => tile.group === id);
+  if (children.length && !confirm("Удалить папку вместе со всеми сайтами (" + children.length + ")?")) return;
+  if (await update(next => {
+    if (!next.groups.some(group => group.id === id)) throw new Error("Папка уже удалена.");
+    const current = next.tiles.filter(tile => tile.group === id);
+    if (current.some(tile => !children.some(old => old.id === tile.id))) {
+      throw new Error("Состав папки изменился. Проверь его перед удалением.");
+    }
+    next.groups = next.groups.filter(item => item.id !== id);
+    next.tiles = next.tiles.filter(tile => tile.group !== id);
+    next.order = next.order.filter(key => key !== id);
+  })) {
+    editor?.close();
+    notify("Папка удалена.", true);
+  }
+}
+
 function editGroups(id = "", pair = null) {
   if (!id && !pair) {
-    renderGroupList();
+    renderGroupList(new Set());
     ui.groupDialog.showModal();
     ui.groupForm.elements.name.focus();
     return;
@@ -448,8 +577,10 @@ function editGroups(id = "", pair = null) {
   }
   const actions = element("div", "dialog-actions");
   if (group) {
-    actions.append(button("Распустить", "button danger", () => removeFolder(false)),
-      button("Удалить", "button danger", () => removeFolder(true)));
+    actions.append(
+      button("Распустить", "button", () => removeFolder(id, false, editor)),
+      button("Удалить", "button danger", () => removeFolder(id, true, editor))
+    );
   }
   const saveButton = element("button", "button primary", group ? "Сохранить" : "Создать");
   actions.append(saveButton);
@@ -490,35 +621,6 @@ function editGroups(id = "", pair = null) {
   name.focus();
   name.select();
 
-  async function removeFolder(erase) {
-    const children = board.tiles.filter(tile => tile.group === id);
-    const question = erase ? "Удалить папку вместе со всеми сайтами (" + children.length + ")?" :
-      "Распустить папку и вынести все сайты на табло?";
-    if (!confirm(question)) return;
-    if (await update(next => {
-      const current = next.tiles.filter(tile => tile.group === id);
-      if (erase && current.some(tile => !children.some(old => old.id === tile.id))) {
-        throw new Error("Состав папки изменился. Проверь его перед удалением.");
-      }
-      if (!erase) {
-        const urls = new Set(next.tiles.filter(tile => !tile.group).map(tile => siteUrl(tile.url)));
-        for (const tile of current) {
-          const url = siteUrl(tile.url);
-          if (urls.has(url)) throw new Error("Сайт уже есть на табло.");
-          urls.add(url);
-        }
-      }
-      next.groups = next.groups.filter(item => item.id !== id);
-      if (erase) next.tiles = next.tiles.filter(tile => tile.group !== id);
-      else for (const tile of current) tile.group = "";
-      const ids = erase ? [] : current.map(tile => tile.id);
-      next.order = next.order.flatMap(key => key === id ? ids : [key]);
-    })) {
-      editor.close();
-      notify(erase ? "Папка удалена." : "Сайты перенесены на табло.", true);
-    }
-  }
-
   form.onsubmit = async event => {
     event.preventDefault();
     const title = name.value.trim();
@@ -527,12 +629,7 @@ function editGroups(id = "", pair = null) {
     saveButton.disabled = true;
     const saved = await update(next => {
       if (pair) {
-        const tiles = pair.map(key => next.tiles.find(tile => tile.id === key && !tile.group));
-        if (tiles.some(tile => !tile)) throw new Error("Плитки уже перемещены. Повтори действие.");
-        const folderId = crypto.randomUUID();
-        next.groups.push({ id: folderId, name: title, color, size: size.value, showName: showName.checked, sample: false });
-        next.order.splice(next.order.indexOf(pair[0]), 0, folderId);
-        for (const tile of tiles) moveTile(next, tile, folderId);
+        groupPair(next, pair, {name:title, color, size:size.value, showName:showName.checked});
       } else {
         const entry = next.groups.find(item => item.id === id);
         if (!entry) throw new Error("Папка уже удалена.");
@@ -550,7 +647,22 @@ function editGroups(id = "", pair = null) {
   };
 }
 
-function renderGroupList() {
+function selectedFolders() {
+  return new Set([...ui.groupList.querySelectorAll("input:checked")].map(input => input.value));
+}
+
+function syncGroupSelection() {
+  const count = selectedFolders().size;
+  const all = $("#all-groups");
+  all.checked = count > 0 && count === board.groups.length;
+  all.indeterminate = count > 0 && !all.checked;
+  const action = $("#dissolve-groups");
+  action.disabled = !count;
+  action.textContent = count ? "Распустить (" + count + ")" : "Распустить";
+}
+
+function renderGroupList(selected = selectedFolders()) {
+  $("#group-tools").hidden = !board.groups.length;
   ui.groupList.replaceChildren();
   for (const group of board.groups) {
     const row = button("", "button folder-list-item", () => editGroups(group.id), "Настроить папку " + group.name);
@@ -558,8 +670,16 @@ function renderGroupList() {
     drawIcon(symbol, "folders");
     symbol.dataset.color = folderColor(group);
     row.append(symbol, element("span", "folder-list-name", group.name), element("span", "", "›"));
-    ui.groupList.append(row);
+    const wrapper = element("div", "folder-choice");
+    const check = element("input");
+    check.type = "checkbox";
+    check.value = group.id;
+    check.checked = selected.has(group.id);
+    check.setAttribute("aria-label", "Выбрать папку " + group.name);
+    wrapper.append(check, row);
+    ui.groupList.append(wrapper);
   }
+  syncGroupSelection();
 }
 
 function syncFolderTools() {
@@ -714,6 +834,17 @@ function initFolders() {
   const selectFolder = button("Выбрать", "button subtle", () => selectSites(openGroup), "Выбрать сайты в папке");
   selectFolder.id = "select-folder-sites";
   $(".folder-actions").append(selectFolder);
+  ui.groupList.addEventListener("change", syncGroupSelection);
+  $("#all-groups").onchange = event => {
+    for (const input of ui.groupList.querySelectorAll("input")) input.checked = event.target.checked;
+    syncGroupSelection();
+  };
+  $("#dissolve-groups").onclick = async event => {
+    const action = event.currentTarget;
+    action.disabled = true;
+    try { await dissolveSelection(selectedFolders()); }
+    finally { syncGroupSelection(); }
+  };
   ui.groupForm.onsubmit = async event => {
     event.preventDefault();
     const name = ui.groupForm.elements.name.value.trim();

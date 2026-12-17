@@ -113,7 +113,20 @@ async function changeBoard(transform, expectedRevision, preserveUndo=false, dire
 }
 
 function update(edit, preserveUndo=false) {
-  return changeBoard(latest => edit(latest) === false ? null : latest, undefined, preserveUndo);
+  return changeBoard(latest => {
+    // Only prune folders emptied by this edit. Keep intentionally empty folders.
+    const emptied = new Set(latest.tiles.map(tile => tile.group).filter(Boolean));
+    if (edit(latest) === false) return null;
+    if (latest.prefs.autoRemoveEmptyFolders !== false && emptied.size) {
+      for (const tile of latest.tiles) emptied.delete(tile.group);
+      if (emptied.size) {
+        latest.groups = latest.groups.filter(group => !emptied.has(group.id));
+        latest.order = latest.order.filter(id => !emptied.has(id));
+        latest.positions = latest.positions.filter(([id]) => !emptied.has(id));
+      }
+    }
+    return latest;
+  }, undefined, preserveUndo);
 }
 
 function save(next) {

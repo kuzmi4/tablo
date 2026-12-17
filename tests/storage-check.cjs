@@ -56,6 +56,63 @@ function tab() {
   for (let i=0;i<24;i++) await b.update(x=>{x.index=i});
   assert.equal(store["tablo.current"].past.length,19);
   assert.ok(store["tablo.current"].past.every(x=>!x.past && !x.future));
+  await b.update(x=>{
+    x.groups=[{id:"src"},{id:"dst"},{id:"empty"}];
+    x.order=["src","dst","empty"];
+    x.positions=[["src",2,3],["dst",4,5]];
+    x.tiles=[{id:"one",group:"src"},{id:"two",group:"src"}];
+  });
+  const current=()=>store["tablo.current"].board;
+  await b.update(x=>{x.tiles[0].group="dst"});
+  assert.equal(current().groups.length,3);
+  await b.update(x=>{x.tiles[1].group="dst"});
+  assert.deepEqual(current().groups.map(g=>g.id),["dst","empty"]);
+  assert.deepEqual(current().order,["dst","empty"]);
+  assert.deepEqual(current().positions,[["dst",4,5]]);
+  assert.equal(await b.undoLastChange(),true);
+  assert.equal(current().tiles[1].group,"src");
+  assert.deepEqual(current().positions[0],["src",2,3]);
+  assert.equal(await b.redoLastChange(),true);
+  assert.equal(current().groups.length,2);
+  await b.update(x=>{x.prefs.autoRemoveEmptyFolders=false});
+  await b.update(x=>{x.tiles=[]});
+  assert.equal(current().groups.length,2);
+  await b.undoLastChange();
+  await b.update(x=>{x.prefs.autoRemoveEmptyFolders=true});
+  await b.update(x=>{x.tiles=[]});
+  assert.deepEqual(current().groups.map(g=>g.id),["empty"]);
+  console.log("PASS empty folder cleanup, moves, deletion, opt-out, undo and redo");
+  const dissolve = Function("siteUrl",fs.readFileSync("extension/folders.js","utf8")+"\nreturn dissolveFolders")(url=>new URL(url).href);
+  for (const autoRemoveEmptyFolders of [false,true]) {
+    await b.update(x=>{
+      x.prefs.autoRemoveEmptyFolders=autoRemoveEmptyFolders;
+      x.groups=["a","b","empty"].map(id=>({id,name:id}));
+      x.order=["a","home","empty","b"];
+      x.positions=[["a",0,1],["home",2,3],["empty",4,5]];
+      x.tiles=["home","one","two","three"].map((id,i)=>({
+        id,group:["","a","b","a"][i],url:"https://"+id+".example",icon:id
+      }));
+    });
+    const original=structuredClone(current());
+    for (const selection of [["a","empty"],["a","b","empty"]]) {
+      assert.equal(await b.update(x=>dissolve(x,new Set(selection))),true);
+      assert.deepEqual(current().order,["one","three","home",selection.includes("b")?"two":"b"]);
+      assert.deepEqual(current().positions,[["home",2,3]]);
+      assert.deepEqual(current().groups,original.groups.filter(g=>!selection.includes(g.id)));
+      assert.deepEqual(current().tiles,original.tiles.map(t=>selection.includes(t.group)?{...t,group:""}:t));
+      assert.equal(await b.undoLastChange(),true);
+      assert.deepEqual(current(),original);
+    }
+    for (const conflict of ["home","one"]) {
+      const data=structuredClone(original);
+      data.tiles[2].url="https://"+conflict+".example/";
+      const before=structuredClone(data);
+      assert.throws(()=>dissolve(data,new Set(["a","b"])),/повторяется адрес/);
+      assert.deepEqual(data,before);
+    }
+    assert.throws(()=>dissolve(original,new Set(["a","missing"])),/Список папок/);
+  }
+  console.log("PASS multi-folder dissolve, empty folders, metadata, conflicts and single undo");
   failures=true;
   const before=JSON.stringify(store);
   assert.equal(await b.update(x=>{x.theme="dark"}),false);

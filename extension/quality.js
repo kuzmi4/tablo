@@ -146,32 +146,38 @@ function cardActions(node, item) {
     menu.popover = "auto";
     menu.setAttribute("role","menu");
     menu.setAttribute("aria-label",title);
-    function action(text, run, danger=false) {
+    function action(icon, text, run, separate=false) {
       const row = button(text,"button subtle",()=>{
         menu.hidePopover();
         run();
       });
-      if (danger) row.style.color = "var(--danger)";
+      const glyph = element("span");
+      drawIcon(glyph,icon);
+      row.prepend(glyph);
+      if (icon === "trash") row.classList.add("danger");
+      if (separate) row.classList.add("separated");
       row.setAttribute("role","menuitem");
       menu.append(row);
     }
     if (group) {
-      action("Открыть папку",()=>showGroup(item.id));
-      action("Добавить сайт",()=>editTile(null,item.id));
-      action("Сортировка",()=>openSort(item.id));
-      action("Настроить папку",()=>editGroups(item.id));
+      action("open","Открыть папку",()=>showGroup(item.id));
+      action("plus","Добавить сайт",()=>editTile(null,item.id));
+      action("sort","Сортировка",()=>openSort(item.id));
+      action("adjust","Настроить папку",()=>editGroups(item.id));
+      action("dissolve","Распустить папку",()=>removeFolder(item.id,false),true);
+      action("trash","Удалить папку",()=>removeFolder(item.id,true));
     } else {
-      action("Открыть в новой вкладке",()=>{
+      action("external","Открыть в новой вкладке",()=>{
         window.open(item.url,"_blank","noopener");
         recordOpening(item,{button:0});
       });
-      action("Копировать адрес",async()=>{
+      action("copy","Копировать адрес",async()=>{
         try { await navigator.clipboard.writeText(item.url); notify("Адрес скопирован."); }
         catch { notify("Не удалось скопировать адрес."); }
       });
-      action("Редактировать",()=>editTile(item));
-      action("Переместить…",()=>{ editTile(item); ui.tileForm.elements.group.focus(); });
-      action("Удалить",async()=>{
+      action("edit","Редактировать",()=>editTile(item));
+      action("move","Переместить…",()=>{ editTile(item); ui.tileForm.elements.group.focus(); });
+      action("trash","Удалить",async()=>{
         if (await update(next=>{
           const tile = next.tiles.find(t=>t.id===item.id);
           if (!tile || tileFields.some(key=>tile[key]!==item[key])) throw Error("Сайт уже изменён. Повтори действие.");

@@ -120,6 +120,10 @@
 
   <dialog id="group-dialog" aria-labelledby="group-title">
     <div class="dialog-heading"><h2 id="group-title">Папки</h2><button class="button icon-button" type="button" data-close aria-label="Закрыть"><span class="icon" data-icon="close" aria-hidden="true"></span></button></div>
+    <div class="bulk-header" id="group-tools" hidden>
+      <label class="check"><input type="checkbox" id="all-groups">Выбрать все</label>
+      <button type="button" class="button primary" id="dissolve-groups" disabled>Распустить</button>
+    </div>
     <div id="group-list"></div>
     <form id="group-form" class="inline-form">
       <input name="name" aria-label="Название новой папки" placeholder="Новая папка" maxlength="512" required>
@@ -191,6 +195,7 @@
       <option value="compact">Компактная</option>
     </select></label>
     <label class="check"><input type="checkbox" id="folder-names">Названия папок</label>
+    <label class="check"><input type="checkbox" id="auto-remove-empty-folders">Удалять папку, когда из неё убрали последний сайт</label>
     <p class="feedback" id="layout-hint"></p>
     <button type="button" class="button" id="reset-grid">Убрать пустые ячейки</button>
     <label class="check"><input type="checkbox" id="new-tab">Открывать сайты в новой вкладке</label>
