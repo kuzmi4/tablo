@@ -40,14 +40,16 @@ try {
   assert.ok(links.some(([url]) => url==='https://fixture.invalid/assets/mark.png'))
   await page.screenshot({path:'tablo.jpg',quality:98})
   // Observe the native click after Tablo's handlers, then cancel only in the test.
-  const launch = () => page.locator('#tiles a:has(.tile-icon)').first().evaluate(link => {
+  const launch = () => page.locator('#tiles a:has(.tile-icon)').first().evaluate(async link => {
     let cancelled
     window.addEventListener('click', event => {
       cancelled = event.defaultPrevented
       event.preventDefault()
     }, {once:true})
     link.click()
-    return {cancelled, visible:!!document.querySelector('.launch:popover-open')}
+    if (document.querySelector(".launch")) throw Error("Synchronous launch")
+    await new Promise(requestAnimationFrame)
+    return {cancelled, visible:!!document.querySelector('.launch:modal')}
   })
   await page.emulateMedia({reducedMotion:'reduce'})
   assert.deepEqual(await launch(), {cancelled:false, visible:false})
@@ -67,7 +69,12 @@ try {
   await page.keyboard.press('Escape')
   assert.equal(await page.locator('.launch').count(), 0)
   assert.deepEqual(await launch(), {cancelled:false, visible:true})
-  await page.locator('.launch').waitFor({state:'detached', timeout:4000})
+  await page.keyboard.press('a')
+  await page.mouse.click(10,10)
+  await page.locator('.launch-message:not(:empty)').waitFor({timeout:6500})
+  assert.equal(await page.locator('.launch:modal').count(),1)
+  await page.locator('.launch button').click()
+  assert.equal(await page.locator('.launch').count(),0)
   const site = page.locator('#tiles > [data-id="books"]')
   const folder = page.locator('#tiles > [data-id="mail"]')
   await site.dragTo(folder.locator('.mini-grid'))

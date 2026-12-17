@@ -241,9 +241,11 @@
 #tiles .mini-grid a.drag-source { opacity:.42 }
 #folder-dialog.drag-out, #folder-dialog.drag-out::backdrop { opacity:0; backdrop-filter:none; transition:none }
 
-.launch:popover-open {
+dialog.launch::backdrop { background:transparent; backdrop-filter:none }
+[data-motion=true] dialog.launch[open] {
+  animation:none; max-width:none; max-height:none; box-shadow:none;
   position:fixed; inset:0; margin:0; padding:0; border:0;
-  width:100%; height:100%; overflow:hidden; pointer-events:none;
+  width:100%; height:100%; overflow:hidden; overscroll-behavior:contain;
   display:grid; place-items:center; color:var(--ink); background:transparent;
 }
 .launch::before {
@@ -256,10 +258,24 @@
   overflow:hidden; grid-template:minmax(0,1fr) / minmax(0,1fr);
   line-height:1; box-shadow:0 6px 24px #10142a1a;
 }
-.launch-host {
-  position:absolute; top:50%; max-width:80%; white-space:nowrap;
-  overflow:hidden; text-overflow:ellipsis; font-size:14px; font-weight:500;
+.launch-info {
+  position:absolute; top:50%; width:min(440px,90%); text-align:center;
   animation:launch-caption 240ms 180ms both;
+}
+.launch-host {
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font-size:15px; font-weight:550; outline:none;
+}
+.launch-message {
+  margin:8px auto 0; min-height:2.9em; text-wrap:balance;
+  color:var(--muted); font-size:14px; line-height:1.45;
+}
+.launch-info .button { margin-top:10px }
+@media (max-height:460px) {
+  .launch-info { top:auto; bottom:6px; margin:0 !important }
+  .launch-message { min-height:0; margin-top:3px; font-size:12px }
+  .launch-info .button { margin-top:2px }
+  .launch > .tile-icon:not(.launch-echo) { translate:0 -15vh }
 }
 @keyframes launch-wave {
   from { clip-path:circle(0 at var(--origin)) }
@@ -290,6 +306,8 @@
   animation-name:launch-prism;
   background:linear-gradient(125deg,var(--bg) 15%,color-mix(in srgb,var(--accent) 30%,var(--bg)) 50%,var(--bg) 85%);
 }
+/* A translucent favicon color must never reveal the board underneath. */
+.launch[data-effect]::before { background-color:var(--bg) }
 @keyframes launch-prism {
   from { clip-path:polygon(0 0,0 0,-55% 100%,0 100%) }
   to { clip-path:polygon(0 0,155% 0,100% 100%,0 100%) }
