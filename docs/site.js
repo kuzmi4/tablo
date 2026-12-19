@@ -3,7 +3,8 @@ const page=document.body.dataset.page
 const en=(new URLSearchParams(location.search).get('lang')||navigator.language.slice(0,2))!=='ru'
 const t=(ru,eng)=>en?eng:ru
 const repo='https://github.com/kuzmi4/tablo'
-const zip=repo+'/releases/latest/download/tablo-chrome.zip'
+const chromeZip=repo+'/releases/latest/download/tablo-chrome.zip'
+const firefoxZip=repo+'/releases/latest/download/tablo-firefox.zip'
 const url=name=>(page?'../':'./')+(name?name+'/':'')+'?lang='+t('ru','en')
 const paths={
  down:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
@@ -19,36 +20,44 @@ const paths={
 const icon=k=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'
 const pages={demo:t('Демо','Demo'),install:t('Установка','Install'),releases:t('Версии','Releases'),privacy:t('Конфиденциальность','Privacy')}
 const link=k=>'<a href="'+url(k)+'" '+(k===page?'aria-current="page"':'')+'>'+pages[k]+'</a>'
-const download='<a class="btn primary" href="'+zip+'">'+icon('down')+t('Скачать для Chrome','Download for Chrome')+'</a>'
+const download='<a class="btn primary" href="'+chromeZip+'">'+icon('down')+t('Скачать для Chrome','Download for Chrome')+'</a>'+
+ '<a class="btn" href="'+firefoxZip+'">'+icon('down')+t('Скачать для Firefox','Download for Firefox')+'</a>'
 const tool=(id,title,svg=id)=>'<button id="'+id+'" title="'+title+'" aria-label="'+title+'">'+icon(svg)+'</button>'
-const board=`<div class="scene">
+const landscape=`<svg class="landscape" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="none">
+<g class="mist"><path d="M0 580 180 632 440 563 860 686 1190 534 1440 602V900H0Z"/><path d="M0 630 350 752 650 690 1030 756 1440 640V900H0Z"/><path d="M0 768 400 807 970 772 1230 803 1440 732V900H0Z"/></g>
+<g class="sage"><path d="M0 450Q210 420 535 640T1110 654Q1290 540 1440 572V900H0Z"/><path d="M0 722C420 848 932 361 1440 505V900H0Z"/><path d="M0 609C400 585 813 995 1440 652V900H0Z"/></g>
+<g class="sea"><path d="M0 562C480 958 788 328 1440 586V900H0Z"/><path d="M0 611C420 952 910 423 1440 661V900H0Z"/><path d="M0 700C570 1010 984 536 1440 739V900H0Z"/></g>
+<g class="dune"><path d="M0 700Q680 752 1080 506Q1220 522 1440 642V900H0Z"/><path d="M1080 506Q910 728 341 900H1440V642Q1220 522 1080 506"/><path d="M0 580Q334 622 570 759T1440 760V900H0Z"/></g>
+</svg>`
+const board=`<div class="scene">${landscape}
 <div class="tools">${tool('folder',t('Создать папку','New folder'))}${tool('moon',t('Сменить тему','Switch theme'))}${tool('focus',t('Фокус','Focus'))}${tool('reset',t('Сбросить демо','Reset demo'))}</div>
-<div class="swatches">${[t('Горы','Hills'),t('Закат','Sunset'),t('Океан','Ocean')].map((s,i)=>'<button title="'+s+'" aria-label="'+s+'" data-wall="'+i+'"></button>').join('')}</div>
+<div class="swatches">${t(['Рассвет','Холмы','Прибой','Дюны'],['Dawn','Hills','Sea','Dunes']).map((s,i)=>'<button title="'+s+'" aria-label="'+s+'" data-wall="'+i+'"></button>').join('')}</div>
 <time></time><div id="date"></div>
 <div class="space"><label>${icon('search')}<input type="search" placeholder="${t('Найти сайт в демо','Find a demo site')}" aria-label="${t('Поиск','Search')}"></label><div id="grid"></div></div>
 <dialog><form method="dialog"><strong></strong>${tool('close',t('Закрыть','Close'))}</form><div id="details"></div></dialog>
 </div>
 <div class="hint"><span>${t('Перетаскивайте карточки. Потяните за угол папки, чтобы изменить размер.','Drag tiles. Pull a folder corner to resize it.')}</span><a href="${url(page?'':'demo')}">${page?t('На главную','Home'):t('Открыть демо','Full demo')} ${icon('open')}</a></div>`
 const hero=`<section class="hero"><h1>${t('Ваш интернет.<br><em>Ваш порядок.</em>','Your web.<br><em>Your way.</em>')}</h1>
-<p>${t('Соберите любимые сайты и папки на новой вкладке Chrome.','Arrange your favorite sites and folders on a new Chrome tab.')}</p>
+<p>${t('Соберите любимые сайты и папки в новой вкладке Chrome или Firefox.','Arrange your favorite sites and folders on a new tab in Chrome or Firefox.')}</p>
 <div class="actions">${download}<a class="btn" href="${url('demo')}">${icon('play')}${t('Попробовать онлайн','Try online')}</a></div></section>`
 const features=t([
- ['Свободная сетка','Разместите сайты там, где привыкли их искать. Оставляйте свободные ячейки между группами.'],
- ['Папки под рукой','Расширьте папку по вертикали или горизонтали. Нажмите на сайт внутри, чтобы сразу перейти к нему.'],
+ ['Свободная сетка','Разместите сайты там, где привыкли их искать. Меняйте размер карточек и папок, оставляйте свободные ячейки между группами.'],
+ ['Папки под рукой','Расширьте папку за край. Открывайте сайты из папки, создавайте новые перетаскиванием и распускайте ненужные.'],
+ ['Выбор и порядок','Выделяйте сайты рамкой или Shift + клик, переносите их вместе, собирайте в папки и сортируйте по названию, частоте или дате.'],
  ['Быстрый старт','Выберите сайты из истории за 30 дней. Табло пропустит домены, которые уже есть в коллекции.'],
- ['Свой стиль','Настройте фон, тему и часы. Включите режим фокусировки, чтобы скрыть карточки.'],
- ['Данные в браузере','Без регистрации и телеметрии. Для улучшения значков Табло может обращаться к сайтам.'],
- ['Перенос коллекции','Сохраните настройки, ссылки и изображения в JSON и восстановите их в другом профиле.']
+ ['Свой стиль','Выберите один из фонов, тему и часы. Включите режим фокусировки, чтобы скрыть карточки.'],
+ ['Данные в браузере','Без регистрации и телеметрии. Сохраните настройки, ссылки и изображения в JSON и восстановите их в другом профиле.']
 ],[
- ['Free placement','Put sites where you expect to find them. Leave open cells between groups.'],
- ['Folders within reach','Resize in either direction and launch sites directly from a folder.'],
+ ['Free placement','Put sites where you expect to find them. Resize cards and folders and leave open cells between groups.'],
+ ['Folders within reach','Resize a folder in either direction, open sites from it, drag sites together to create one and dissolve unneeded folders.'],
+ ['Select and arrange','Select sites with a marquee or Shift + click, move them together, group them and sort by name, visits or date.'],
  ['Quick start','Pick frequent sites from the last 30 days. Tablo skips domains already on your board.'],
- ['Make it yours','Customize the background, theme and clock. Focus mode hides your tiles.'],
- ['Stored in your browser','No account or telemetry. Tablo may contact sites to retrieve better icons.'],
- ['Take it with you','Back up settings, links and images to JSON and restore them in another profile.']
+ ['Make it yours','Choose a background, theme and clock. Focus mode hides your tiles.'],
+ ['Stored in your browser','No account or telemetry. Back up settings, links and images to JSON and restore them in another profile.']
 ])
 const home=hero+board+'<section class="features">'+features.map(([h,p],i)=>'<article><small>0'+(i+1)+'</small><h2>'+h+'</h2><p>'+p+'</p></article>').join('')+'</section><div class="actions">'+download+link('install')+'</div>'
-const install=`${download}<ol>${t([
+const install=`<div class="actions installs">${download}</div>
+<h2>Chrome</h2><ol>${t([
  'Распакуйте <b>tablo-chrome.zip</b> в отдельную постоянную папку. Оставьте её на компьютере после установки.',
  'Введите <code>chrome://extensions/</code> в адресную строку Chrome и включите «Режим разработчика».',
  'Нажмите «Загрузить распакованное расширение» и выберите папку с <b>manifest.json</b>.',
@@ -57,13 +66,22 @@ const install=`${download}<ol>${t([
 'Enter <code>chrome://extensions/</code> in Chrome and enable Developer mode.',
 'Choose Load unpacked and select the folder containing <b>manifest.json</b>.',
 'Open a new tab. If Chrome asks, choose Keep changes.']).map(s=>'<li>'+s+'</li>').join('')}</ol>
-<h2>${t('Обновление вручную','Manual updates')}</h2><p>${t('Скачайте резервную копию JSON в настройках Табло. Замените файлы в той же папке и нажмите ↻ на карточке расширения в Chrome. Удалять расширение не нужно.','Download a JSON backup in Tablo settings. Replace the files in the same folder and click ↻ on the extension card in Chrome. Keep the extension installed.')}</p>${link('releases')}`
-const privacy=t('<p>Демо работает с примерами в памяти страницы. Перезагрузка сбрасывает изменения. Демо не читает историю и закладки Chrome.</p><h2>Сайт</h2><p>Сайт размещён на GitHub Pages. Страница версий получает данные через GitHub API. GitHub видит технические данные соединения. Мы не добавляем аналитику или рекламу.</p><h2>Расширение</h2><p>Карточки, папки, настройки и превью хранятся в профиле Chrome. Доступ к истории, вкладкам и закладкам включается по желанию. Для поиска значков возможны запросы к сайтам и серверам изображений.</p>',
-'<p>Reloading resets the demo. It cannot read your history or bookmarks.</p><h2>Website</h2><p>GitHub Pages hosts the site. The releases page requests public data from the GitHub API. GitHub receives technical connection data. We add no analytics or ads.</p><h2>Extension</h2><p>Cards, folders, settings and page previews are stored in the Chrome profile. Access to history, tabs and bookmarks is optional. Icon discovery can contact websites and image servers. Web search uses Chrome settings.</p><p>Tablo does not send personal data to its developer. A toolbar click can capture visible page content. Permitted sites may be checked automatically for logo metadata. Revoke permissions in Chrome. Removing the extension removes local extension data. Delete exported JSON backups separately.</p>')+
+<h2>Firefox 140+</h2><ol>${t([
+ 'Распакуйте <b>tablo-firefox.zip</b> в постоянную папку.',
+ 'Откройте <code>about:debugging#/runtime/this-firefox</code> и нажмите «Загрузить временное дополнение…».',
+ 'Выберите <b>manifest.json</b> из этой папки. Временное дополнение работает до перезапуска Firefox.',
+ 'Для постоянной установки нужна подпись Mozilla (addons.mozilla.org). Обычные значки сайтов Tablo в Firefox показывает инициалами или после «Улучшить значки сайтов».'
+],['Extract <b>tablo-firefox.zip</b> into a permanent folder.',
+'Open <code>about:debugging#/runtime/this-firefox</code> and choose Load Temporary Add-on.',
+'Select <b>manifest.json</b> in that folder. The temporary add-on works until Firefox restarts.',
+'Permanent installation requires a Mozilla signature (addons.mozilla.org). For ordinary site icons Firefox shows Tablo initials or saved icons after Improve site icons.']).map(s=>'<li>'+s+'</li>').join('')}</ol>
+<h2>${t('Обновление вручную','Manual updates')}</h2><p>${t('Скачайте резервную копию JSON в настройках Табло. Замените файлы в той же папке и нажмите ↻ на карточке расширения в Chrome. В Firefox заново загрузите временное дополнение. Удалять расширение не нужно.','Download a JSON backup in Tablo settings. Replace the files in the same folder and click ↻ on the extension card in Chrome. In Firefox, load the temporary add-on again. Keep the extension installed.')}</p>${link('releases')}`
+const privacy=t('<p>Демо работает с примерами в памяти страницы. Перезагрузка сбрасывает изменения. Демо не читает историю и закладки браузера.</p><h2>Сайт</h2><p>Сайт размещён на GitHub Pages. Страница версий получает данные через GitHub API. GitHub видит технические данные соединения. Мы не добавляем аналитику или рекламу.</p><h2>Расширение</h2><p>Карточки, папки, настройки и превью хранятся в профиле браузера. Поиск использует поисковую систему браузера. Доступ к истории, вкладкам и закладкам включается по желанию. Для поиска значков возможны запросы к сайтам и серверам изображений. В Chrome обычные значки берутся из API значков Chrome; в Firefox Табло показывает сохранённые значки или инициалы сайта.</p>',
+'<p>Reloading resets the demo. It cannot read your history or bookmarks.</p><h2>Website</h2><p>GitHub Pages hosts the site. The releases page requests public data from the GitHub API. GitHub receives technical connection data. We add no analytics or ads.</p><h2>Extension</h2><p>Cards, folders, settings and page previews are stored in the browser profile. Web search uses the browser search engine. Access to history, tabs and bookmarks is optional. Icon discovery can contact websites and image servers. In Chrome ordinary icons come from the Chrome favicon API; in Firefox Tablo shows saved icons or site initials.</p><p>Tablo does not send personal data to its developer. A toolbar click can capture visible page content. Permitted sites may be checked automatically for logo metadata. Revoke permissions in Chrome or Firefox. Removing the extension removes local extension data. Delete exported JSON backups separately.</p>')+
 '<a href="'+repo+'/blob/main/PRIVACY.md">'+t('Полная политика расширения','Full extension policy (Russian)')+'</a>'
-const releases='<div id="versions"><h2>v5.0.4</h2>'+download+'</div><p><a href="'+repo+'/releases">'+t('Все версии на GitHub','All releases on GitHub')+' ↗</a></p>'
+const releases='<div id="versions"><h2>v5.3.0</h2>'+download+'</div><p><a href="'+repo+'/releases">'+t('Все версии на GitHub','All releases on GitHub')+' ↗</a></p>'
 document.documentElement.lang=t('ru','en')
-document.title='Tablo — '+(pages[page]||t('Новая вкладка для Chrome','New tab for Chrome'))
+document.title='Tablo — '+(pages[page]||t('Новая вкладка для Chrome и Firefox','New tab for Chrome and Firefox'))
 document.body.innerHTML=`<header><a class="brand" href="${url('')}"><img src="${page?'../':''}icon.png" alt="">Tablo</a><nav>${link('demo')}${link('install')}${link('releases')}</nav><aside><a href="?lang=${t('en','ru')}">${t('EN','RU')}</a><a href="${repo}">GitHub ${icon('open')}</a></aside></header>
 <main>${!page?home:page==='demo'?board+'<p class="note">'+t('Демо сбрасывается при перезагрузке. Интерфейс расширения на русском языке.','Reload to reset the demo. The extension interface is in Russian.')+'</p><div class="actions">'+download+link('install')+'</div>':'<section class="text"><h1>'+pages[page]+'</h1>'+({install,privacy,releases})[page]+'</section>'}</main>
 <footer><span>© Tablo</span>${link('privacy')}<a href="${repo}/issues">${t('Обратная связь','Feedback')} ↗</a></footer>`
@@ -82,10 +100,11 @@ async function loadReleases(){
    title.href=repo+'/releases/tag/'+encodeURIComponent(r.tag_name)
    date.textContent=new Date(r.published_at).toLocaleDateString(document.documentElement.lang,{dateStyle:'long'})
    item.append(date,title)
-   if(r.assets.some(a=>a.name==='tablo-chrome.zip')){
+   for(const [name,label] of [['tablo-chrome.zip','Chrome ZIP ↓'],['tablo-firefox.zip','Firefox ZIP ↓']]){
+    if(!r.assets.some(a=>a.name===name))continue
     const file=document.createElement('a')
-    file.href=repo+'/releases/download/'+encodeURIComponent(r.tag_name)+'/tablo-chrome.zip'
-    file.textContent='ZIP ↓'
+    file.href=repo+'/releases/download/'+encodeURIComponent(r.tag_name)+'/'+name
+    file.textContent=label
     item.append(file)
    }
    list.append(item)
