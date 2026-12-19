@@ -57,7 +57,7 @@ A customizable new tab for Chrome and Firefox with a free-placement grid, resiza
 
 ## Сборка
 
-Из корня репозитория запустите `bash build.sh` (Node.js 22, Python 3). Скрипт проверяет JavaScript, запускает тесты и создаёт `tablo-store.zip` и `tablo-firefox.zip` с manifest.json в корне, а также распакованную папку `build/firefox`. CI собирает оба пакета без публикации в магазин.
+Из корня репозитория запустите `bash build.sh` (Node.js 22, Python 3). Скрипт проверяет JavaScript, запускает тесты, синхронизирует демо на сайте с файлами расширения (`docs/demo`) и создаёт `tablo-store.zip` и `tablo-firefox.zip` с manifest.json в корне, а также распакованную папку `build/firefox`. CI собирает оба пакета без публикации в магазин.
 
 [Конфиденциальность](PRIVACY.md) · [Подготовка публикации](store/README.md) · [Сообщить об ошибке](https://github.com/kuzmi4/tablo/issues)
 

@@ -6,6 +6,20 @@ python3 - <<'PY'
 import json, pathlib, shutil, zipfile
 root = pathlib.Path('extension')
 manifest = json.loads((root/'manifest.json').read_text())
+# The website demo is the real extension page with an in-memory browser API shim.
+demo = pathlib.Path('docs/demo')
+for item in demo.iterdir():
+    if item.name != 'demo-api.js':
+        item.unlink()
+runtime = sorted(f for f in root.iterdir()
+                 if f.suffix in {'.js','.css','.png'} or f.name == 'index.html')
+for f in runtime:
+    shutil.copy2(f, demo/f.name)
+html = (root/'index.html').read_text()
+marker = '<script src="brand.js" defer></script>'
+assert marker in html
+(demo/'index.html').write_text(html.replace(
+    marker, '<script src="demo-api.js" defer></script>\n  ' + marker, 1))
 assert manifest['manifest_version'] == 3
 files = sorted(f for f in root.iterdir()
                if f.suffix in {'.js','.css','.html','.png'} or f.name == 'manifest.json')
@@ -52,3 +66,7 @@ with zipfile.ZipFile('tablo-firefox.zip') as archive:
     assert stored['browser_specific_settings']['gecko']['id'] == 'tablo@kuzmi4.github.io'
     assert 'favicon' not in stored['permissions']
 PY
+if [ -d .git ] && [ -n "$(git status --porcelain -- docs/demo)" ]; then
+  echo "docs/demo is out of sync with extension; commit the updated demo files." >&2
+  exit 1
+fi

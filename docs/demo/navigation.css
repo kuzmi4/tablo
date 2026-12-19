@@ -1,0 +1,8 @@
+#help dl { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: baseline; font-size: 14px; }
+#help dd { margin: 0; justify-self: end; font: 500 13px system-ui; padding: 3px 7px; background: var(--soft); border-radius: 6px; }
+#help p { color: var(--muted); font-size: 13px; margin-top: 20px; }
+#keys { margin-bottom: 6px; }
+.board-actions { flex-wrap: wrap; }
+.section-title { flex-wrap: wrap; }
+@media (max-width: 560px) {
+}
