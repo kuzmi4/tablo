@@ -4,10 +4,10 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const storageKey = "tablo.v1";
 const media = matchMedia("(prefers-color-scheme: dark)");
 const themes = ["system", "light", "dark"];
-const tileFields = ["title", "url", "group", "icon", "color", "preview", "usePreview", "useInitials", "autoIcon"];
+const tileFields = ["size", "title", "url", "group", "icon", "color", "preview", "usePreview", "useInitials", "autoIcon"];
 const ui = {
   tiles: $("#tiles"), query: $("#query"), empty: $("#empty"),
-  tileDialog: $("#tile-dialog"), tileForm: $("#tile-form"), position: $("#position-field"),
+  tileDialog: $("#tile-dialog"), tileForm: $("#tile-form"),
   folderDialog: $("#folder-dialog"), folderTiles: $("#folder-tiles"),
   groupDialog: $("#group-dialog"), groupList: $("#group-list"), groupForm: $("#group-form"),
   settings: $("#settings-dialog"), theme: $("#theme"), file: $("#file"), fileStatus: $("#file-status"),
@@ -173,7 +173,7 @@ function checkedBackup(data) {
   const tiles = data.tiles.map(row => {
     if (!validText(row?.title, 80) || !validText(row.url, 4096) ||
         (row.group !== "" && !groupIds.has(row.group))) throw new Error("В резервной копии есть некорректная ссылка.");
-    return { ...sortFields(row,false), ...tileMedia.fields(row), id: claimId(row.id), title: row.title.trim(), url: siteUrl(row.url), group: row.group, sample: row.sample === true };
+    return { ...sortFields(row,false), ...(["2x1","2x2"].includes(row.size)?{size:row.size}:{}), ...tileMedia.fields(row), id: claimId(row.id), title: row.title.trim(), url: siteUrl(row.url), group: row.group, sample: row.sample === true };
   });
   const boardIds = [...groupIds, ...tiles.filter(tile => !tile.group).map(tile => tile.id)];
   const allowed = new Set(boardIds);
@@ -245,6 +245,7 @@ function linkFor(tile, compact = false) {
 
 initFolders();
 initQuality();
+desktop.init();
 const folderObserver = new ResizeObserver(arrangeFolders);
 folderObserver.observe(ui.tiles);
 folderObserver.observe($(".hero"));
@@ -293,27 +294,22 @@ function render(refreshPreferences = true) {
   browserSearch.refresh();
   if (openGroup) renderFolder();
   syncFolderTools();
+  desktop.paint();
 }
 
 const newFolderValue = "new-folder:";
 
-function positions() {
+function toggleNewFolder() {
   const fields = ui.tileForm.elements;
   const group = fields.group.value;
   const creatingFolder = group === newFolderValue;
   $("#new-folder-field").hidden = !creatingFolder;
   fields.newFolder.required = creatingFolder;
-  ui.position.hidden = creatingFolder || !!(group ? board.groups.find(g=>g.id===group)?.sort : board.sort);
-  const selected = board.tiles.find(tile => tile.id === editedId);
-  const ids = group ? board.tiles.filter(tile => tile.group === group).map(tile => tile.id) : board.order;
-  const index = ids.indexOf(editedId);
-  const length = ids.length + (index < 0 ? 1 : 0);
-  fields.position.replaceChildren(...Array.from({ length }, (_, i) => new Option(String(i + 1), String(i))));
-  fields.position.value = String(selected && index !== -1 ? index : length - 1);
 }
 
-let originalTile;
-function editTile(tile = null, defaultGroup = openGroup) {
+let originalTile, pendingCell;
+function editTile(tile = null, defaultGroup = openGroup, cell) {
+  pendingCell=cell;
   originalTile = tile;
   editedId = tile?.id ?? "";
   const fields = ui.tileForm.elements;
@@ -326,16 +322,15 @@ function editTile(tile = null, defaultGroup = openGroup) {
     new Option("+ Новая папка", newFolderValue),
   );
   fields.group.value = tile?.group ?? defaultGroup;
-  positions();
+  toggleNewFolder();
   $("#delete-tile").hidden = !tile;
   $("#tile-error").textContent = "";
   tileMedia.edit(tile);
-  watchDraft(ui.tileDialog);
   ui.tileDialog.showModal();
   (tile ? fields.title : fields.url).focus();
 }
 
-ui.tileForm.elements.group.addEventListener("change", positions);
+ui.tileForm.elements.group.addEventListener("change", toggleNewFolder);
 ui.tileForm.addEventListener("submit", async event => {
   event.preventDefault();
   const fields = ui.tileForm.elements;
@@ -349,7 +344,11 @@ ui.tileForm.addEventListener("submit", async event => {
   }
   const title = fields.title.value.trim() || new URL(url).hostname.slice(0, 80);
   if (board.tiles.some(item => item.id !== editedId && item.group === fields.group.value && siteUrl(item.url) === url)) {
-    $("#tile-error").textContent = "Этот адрес уже есть в выбранной папке или на табло.";
+    const duplicate=board.tiles.find(t=>t.group===fields.group.value && t.url===url);
+    $("#tile-error").replaceChildren("Адрес уже добавлен. ", button("Показать","button subtle",()=>{
+      ui.tileDialog.close();
+      desktop.reveal(duplicate);
+    }));
     return;
   }
   const folderName = fields.newFolder.value.trim();
@@ -359,7 +358,6 @@ ui.tileForm.addEventListener("submit", async event => {
     fields.newFolder.focus();
     return;
   }
-  const position = Number(fields.position.value);
   const id = editedId || crypto.randomUUID();
   const appearance = tileMedia.values();
   const previous = originalTile;
@@ -384,10 +382,11 @@ ui.tileForm.addEventListener("submit", async event => {
       next.groups.push({ id: group, name: folderName, sample: false });
       next.order.push(group);
     }
-    const tile = { ...appearance, added:latest?.added, id, title, url, group, sample: false };
+    const tile = { ...appearance, size:latest?.size, added:latest?.added, id, title, url, group, sample: false };
     const peers = group ? next.tiles.filter(entry => entry.group === group).map(entry => entry.id) : next.order;
-    const beforeId = peers.filter(peer => peer !== id)[position];
+    const beforeId = peers.includes(id) ? peers[peers.indexOf(id)+1] : undefined;
     moveTile(next, tile, group, beforeId);
+    if (!group || creatingFolder) desktop.pin(next,creatingFolder?group:id,pendingCell);
   });
   submit.disabled = false;
   if (saved) {
@@ -748,7 +747,7 @@ $("#search-form").addEventListener("submit", async event => {
   }
 });
 document.addEventListener("keydown", event => {
-  if ($("dialog:modal") || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+  if (event.defaultPrevented || $("dialog:modal,:popover-open") || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
   if (event.key === "Escape") {
     if (ui.query.value) {
       event.preventDefault();

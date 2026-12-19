@@ -148,8 +148,9 @@ function cardActions(node, item) {
     menu.setAttribute("aria-label",title);
     function action(icon, text, run, separate=false) {
       const row = button(text,"button subtle",()=>{
+        const anchor=menu.getBoundingClientRect?.();
         menu.hidePopover();
-        run();
+        run(anchor);
       });
       const glyph = element("span");
       drawIcon(glyph,icon);
@@ -161,6 +162,9 @@ function cardActions(node, item) {
     }
     if (group) {
       action("open","Открыть папку",()=>showGroup(item.id));
+      action("external","Открыть все…",anchor=>desktop.options(anchor,item,"open"));
+      action("edit","Переименовать",()=>desktop.rename(item.id));
+      action("adjust","Изменить цвет…",anchor=>desktop.options(anchor,item,"color"));
       action("plus","Добавить сайт",()=>editTile(null,item.id));
       action("sort","Сортировка",()=>openSort(item.id));
       action("adjust","Настроить папку",()=>editGroups(item.id));
@@ -176,7 +180,9 @@ function cardActions(node, item) {
         catch { notify("Не удалось скопировать адрес."); }
       });
       action("edit","Редактировать",()=>editTile(item));
-      action("move","Переместить…",()=>{ editTile(item); ui.tileForm.elements.group.focus(); });
+      action("edit","Переименовать",()=>desktop.rename(item.id));
+      if (!item.group) action("adjust","Размер…",anchor=>desktop.options(anchor,item,"size"));
+      action("move","Переместить…",anchor=>desktop.destinations(anchor,[item.id]));
       action("trash","Удалить",async()=>{
         if (await update(next=>{
           const tile = next.tiles.find(t=>t.id===item.id);
@@ -205,14 +211,28 @@ function cardActions(node, item) {
   return trigger;
 }
 
-const drafts = new WeakMap();
-function watchDraft(dialog) {
-  const read = () => JSON.stringify([
-    [...dialog.querySelectorAll("input,select,textarea")].filter(n=>n.type!=="file").map(n=>[n.value,n.checked]),
-    dialog===ui.tileDialog ? tileMedia.values() : null
-  ]);
-  const initial = read();
-  drafts.set(dialog,()=>read()!==initial);
+function outsideAction(e) {
+  const menu=$(":popover-open");
+  if (menu) return menu.contains(e.target) ? null : ()=>{
+    if (menu.matches(":popover-open")) menu.hidePopover();
+  };
+  const dialog=e.target.closest("dialog:modal");
+  if (!dialog || dialog===ui.folderDialog) {
+    const cancel=desktop.outside(e);
+    if (cancel) return cancel;
+  }
+  if (dialog) {
+    if (dialog!==e.target || containsPoint(dialog,e)) return null;
+    return click=>{
+      if (!dialog.open || click.target!==dialog || containsPoint(dialog,click)) return;
+      if (dialog.requestClose) dialog.requestClose();
+      else if (dialog.dispatchEvent(new Event("cancel",{cancelable:true}))) dialog.close();
+    };
+  }
+  if (ui.query.value && !e.target.closest("a,button,input,select,.tile,#search-form,.notice")) {
+    return ()=>{ui.query.value="";render(false);};
+  }
+  return null;
 }
 
 function initQuality() {
@@ -223,41 +243,23 @@ function initQuality() {
   const inside = button("Сортировка","button subtle",()=>openSort(openGroup));
   inside.id = "sort-folder";
   $(".folder-actions").append(inside);
-  document.addEventListener("paste",event=>{
-    if (event.target.closest("input,textarea,select,[contenteditable]") || $("dialog:modal,:popover-open")) return;
-    const value = event.clipboardData?.getData("text/plain").trim();
-    if (!value || !looksLikeAddress(value)) return;
-    try { siteUrl(value); } catch { return; }
-    event.preventDefault();
-    editTile();
-    ui.tileForm.elements.url.value = value;
-    ui.tileForm.elements.title.focus();
-  });
-  let backdrop;
+  // Capture before blur and native popover dismissal. Never pass the same
+  // click on to the underlying link, button or parent dialog.
+  let pending;
   document.addEventListener("pointerdown",e=>{
-    backdrop = e.button===0 && e.target.matches("dialog:modal") && !containsPoint(e.target,e) ? e.target : null;
+    pending=e.button===0 && e.isPrimary ? outsideAction(e) : null;
+    if (!pending) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
   },true);
+  document.addEventListener("pointercancel",()=>{pending=null;},true);
   document.addEventListener("click",e=>{
-    const dialog = backdrop;
-    backdrop = null;
-    if (dialog && e.target===dialog && !containsPoint(dialog,e)) {
-      if (dialog.requestClose) dialog.requestClose();
-      else if (dialog.dispatchEvent(new Event("cancel",{cancelable:true}))) dialog.close();
-    }
-  },true);
-  const discard = dialog => {
-    const changed = dialog===ui.groupDialog ? ui.groupForm.elements.name.value.trim() : drafts.get(dialog)?.();
-    return !changed || confirm("Закрыть без сохранения изменений?");
-  };
-  document.addEventListener("cancel",e=>{
-    if (!discard(e.target)) e.preventDefault();
-  },true);
-  document.addEventListener("click",e=>{
-    const close = e.target.closest("dialog .dialog-heading button");
-    if (close && !discard(close.closest("dialog"))) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    }
+    const cancel=pending;
+    pending=null;
+    if (!cancel || !e.detail) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    cancel(e);
   },true);
   window.addEventListener("storage",e=>{ if(e.key?.startsWith("tablo.opens.")) refreshFrequency(); });
   document.addEventListener("visibilitychange",refreshFrequency);

@@ -1,0 +1,57 @@
+.site-caption {
+  position:absolute; z-index:3; bottom:4px; left:50%; translate:-50% 0;
+  max-width:94%; padding:2px 6px; border-radius:5px; background:var(--surface);
+  color:var(--ink); font-size:11px; line-height:15px; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis; cursor:text; opacity:0; pointer-events:none;
+}
+.tile:is(:hover,:focus-within) .site-caption { opacity:1; pointer-events:auto }
+.tile:has(.inline-name) { z-index:14 }
+.tile .inline-name {
+  position:absolute; z-index:12; left:50%; translate:-50% 0; bottom:0;
+  width:clamp(110px,110%,220px); padding:5px; text-align:center;
+  color:var(--ink); background:var(--surface); border:1px solid var(--outline); border-radius:7px;
+}
+.group .inline-name { top:0; bottom:auto }
+.quick-menu input { width:100%; margin-bottom:5px }
+.quick-menu .button { overflow-wrap:anywhere }
+#tiles.organized .large-site > a > .tile-icon { width:100%; height:100%; flex-basis:100% }
+#tiles.organized .large-site[data-size="2x2"] > a > .tile-icon { font-size:calc(var(--side)*.6) }
+.large-site > a > .tile-icon img:not(.portrait) { max-height:100%; object-fit:contain }
+.selection-bar {
+  position:fixed; z-index:22; bottom:20px; left:50%; translate:-50% 0;
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
+  width:max-content; max-width:95vw; padding:6px; gap:4px; border-radius:12px;
+  background:var(--surface); color:var(--ink); border:1px solid var(--line); box-shadow:var(--panel-shadow);
+}
+.selection-bar strong { padding:0 10px; font-size:13px }
+.selection-bar button { min-height:32px; font-size:13px }
+#folder-dialog .selection-bar { position:sticky; bottom:0; left:auto; translate:none; margin:auto; max-width:100% }
+.marquee { position:fixed; z-index:30; pointer-events:none; border:1px solid var(--outline);
+  background:color-mix(in srgb,var(--outline) 14%,transparent); border-radius:5px }
+#tiles.organizing { background:radial-gradient(circle at 2px 2px,var(--muted) 1px,transparent 1.6px) var(--origin) 0 / var(--pitch) var(--pitch) }
+.organizing .tile:not(.group) > a { cursor:default }
+.organizing .tile[data-id]:not(.group)::before {
+  content:""; position:absolute; z-index:6; top:4px; left:4px; width:17px; height:17px;
+  text-align:center; font:600 13px/17px system-ui; border:1px solid var(--outline);
+  background:var(--surface); border-radius:50%; pointer-events:none;
+}
+.organizing .tile.picked[data-id]::before { content:"✓"; color:var(--surface); background:var(--ink) }
+.organizing .edge-se::after { opacity:.65 }
+.tiles .picked > a,.tiles .found-site > a { outline:3px solid var(--outline); outline-offset:3px }
+.tiles .cut-site { opacity:.4 }
+.tiles .tile > a > .swap-ghost { position:absolute; inset:0; pointer-events:none; opacity:.7 }
+.tiles .preparing > a > .tile-icon:first-child { outline:2px dashed var(--outline); outline-offset:2px }
+@media (prefers-reduced-motion:no-preference) {
+  [data-motion=true] .tiles .preparing > a > .tile-icon:first-child { animation:pair-ready 500ms ease forwards }
+  [data-motion=true] #tiles .group.drop-into { scale:1.04; transition:scale .16s ease }
+  [data-motion=true] #folder-dialog.drag-out { transition:opacity .14s,scale .14s; scale:.94 }
+}
+@keyframes pair-ready { to { scale:.84; border-radius:36% } }
+.tile[data-drag-count]::after {
+  content:attr(data-drag-count); position:absolute; top:-8px; right:-8px; z-index:12;
+  padding:4px 8px; border-radius:12px; color:var(--primary-ink); background:var(--primary);
+}
+.tiles.organizing { user-select:none }
+.site-resize { display:none }
+#tiles.organizing:not([data-mode=compact]) .site-resize { display:block }
+#tiles.organized .large-site.sizing > a > .tile-icon { font-size:calc(var(--side)*.34) }

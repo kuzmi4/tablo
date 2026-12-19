@@ -23,6 +23,8 @@
   <script src="popular.js" defer></script>
   <script src="launch.js" defer></script>
   <script src="quality.js" defer></script>
+  <link rel="stylesheet" href="desktop.css">
+  <script src="desktop.js" defer></script>
   <script src="tablo.js" defer></script>
 </head>
 <body>
@@ -109,7 +111,6 @@
       <label>Название<input name="title" maxlength="80" placeholder="По умолчанию — имя сайта"></label>
       <label>Папка<select name="group"></select></label>
       <label id="new-folder-field" hidden>Название новой папки<input name="newFolder" maxlength="512"></label>
-      <label id="position-field">Позиция<select name="position"></select></label>
       <p class="error" id="tile-error" role="alert"></p>
       <div class="dialog-actions">
         <button class="button danger" id="delete-tile" type="button">Удалить</button>
@@ -254,6 +255,13 @@
   <dialog id="help" aria-labelledby="help-title">
     <div class="dialog-heading"><h2 id="help-title">Сочетания клавиш</h2><button class="button icon-button" data-close aria-label="Закрыть"><span class="icon" data-icon="close"></span></button></div>
     <dl>
+      <dt>Отменить действие</dt><dd>Esc или клик снаружи</dd>
+      <dt>Переименовать</dt><dd>F2 или двойной клик по названию, затем Enter</dd>
+      <dt>Выбор сайтов</dt><dd>Shift + клик или рамка мышью</dd>
+      <dt>Выбрать всё в режиме выбора</dt><dd>⌘ / Ctrl + A</dd>
+      <dt>Вырезать и переместить</dt><dd>⌘ / Ctrl + X, затем V</dd>
+      <dt>Удалить выбранное</dt><dd>Delete</dd>
+      <dt>Добавить в ячейку</dt><dd>Двойной клик по свободному месту</dd>
       <dt>Поиск</dt><dd>/</dd>
       <dt>Режим фокуса</dt><dd>F</dd>
       <dt>Перейти между плитками</dt><dd>← ↑ ↓ →</dd>

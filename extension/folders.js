@@ -29,10 +29,11 @@ function positionLink(card, id, container, isFolder = false, source = "") {
   card.draggable = true;
   card.addEventListener("dragstart", event => {
     event.stopPropagation();
-    drag = { id, container, isFolder, source, dx:0, dy:0 };
+    drag = { ids:desktop.dragIds(id), id, container, isFolder, source, dx:0, dy:0 };
     event.dataTransfer.setData("text/plain", id);
     event.dataTransfer.effectAllowed = "move";
     card.classList.add("drag-source");
+    if (drag.ids) card.dataset.dragCount=drag.ids.length;
     if (container === ui.tiles && layoutState) {
       const {pitch,side,placed}=layoutState;
       const slot=placed.get(id);
@@ -57,9 +58,10 @@ function clearDropPreview() {
   clearTimeout(springTimer);
   if (!dropPreview) return;
   dropPreview.preview?.remove();
+  dropPreview.swap?.remove();
   dropPreview.hint?.remove();
   for (const card of dropPreview.shifted || []) card.style.removeProperty("translate");
-  dropPreview.marker?.classList.remove("drop-before", "drop-after", "drop-into", "drop-pair");
+  dropPreview.marker?.classList.remove("drop-before", "drop-after", "drop-into", "drop-pair","preparing");
   dropPreview.neighbor?.classList.remove("shift-left", "shift-right");
   dropPreview = null;
 }
@@ -71,7 +73,9 @@ function endDrag() {
   ui.tiles.style.removeProperty("--extra");
   ui.tiles.classList.remove("guides","extra-row");
   ui.tiles.style.removeProperty("--drop-x");
-  $(".drag-source")?.classList.remove("drag-source");
+  const source=$(".drag-source");
+  if (source?.dataset) delete source.dataset.dragCount;
+  source?.classList.remove("drag-source");
   $("#folder-drop").hidden = true;
   $("#folder-drop").classList.remove("drop-into");
 }
@@ -94,7 +98,7 @@ function insertionTarget(grid, event) {
       return { marker, side: "into", folder: marker.dataset.id };
     }
   }
-  if (grid===ui.tiles && layoutState && (drag.source || drag.isFolder || !event.shiftKey)) {
+  if (grid===ui.tiles && layoutState && (drag.source || drag.isFolder || drag.ids || !event.shiftKey)) {
     const {placed,pitch,limit:columns,side,items}=layoutState;
     const rect=grid.getBoundingClientRect();
     const start=(grid.clientWidth-columns*pitch+pitch-side)/2;
@@ -103,7 +107,7 @@ function insertionTarget(grid, event) {
     const x=clampCell(Math.floor((event.clientX-rect.left-start+(pitch-side)/2)/pitch)-drag.dx,0,columns-slot.w);
     const y=clampCell(Math.floor((event.clientY-rect.top+(pitch-side)/2)/pitch)-drag.dy,0,items.length*4+32);
     // Give the gap and the inner edges of adjacent sites a separate drop target.
-    if (!drag.isFolder && !drag.source) {
+    if (!drag.isFolder && !drag.source && !drag.ids && slot.w===1 && slot.h===1) {
       const px=event.clientX-rect.left-start;
       const right=Math.round((px+(pitch-side)/2)/pitch);
       const line=right*pitch-(pitch-side)/2;
@@ -111,7 +115,7 @@ function insertionTarget(grid, event) {
       if (dy>=0 && dy<side && Math.abs(px-line)<=(pitch-side)/2+side*.18) {
         const siteAt=column=>items.find(item=>{
           const p=placed.get(item.id);
-          return item.count==null && p.x===column && p.y===y;
+          return item.count==null && p.w===1 && p.h===1 && p.x===column && p.y===y;
         });
         const a=siteAt(right-1), b=siteAt(right);
         if (a && b && a.id!==drag.id && b.id!==drag.id) {
@@ -128,21 +132,21 @@ function insertionTarget(grid, event) {
     grid.style.setProperty("--drop-w",(slot.w-1)*pitch+side+"px");
     grid.style.setProperty("--drop-h",(slot.h-1)*pitch+side+"px");
     const cell = [drag.id,x,y];
-    if (!drag.isFolder && !drag.source) {
+    if (!drag.isFolder && !drag.source && !drag.ids && slot.w===1 && slot.h===1) {
       const marker = event.target.closest(".tile[data-id]");
       const id = marker?.dataset.id;
       const pos = placed.get(id);
       const localX = event.clientX-rect.left-start-x*pitch;
       const localY = event.clientY-rect.top-y*pitch;
       if (id && id !== drag.id && marker.parentElement === grid && !marker.classList.contains("group") &&
-          pos?.x === x && pos.y === y && localX > side*.18 && localX < side*.82 && localY >= 0 && localY < side) {
+          pos?.w===1 && pos.h===1 && pos.x === x && pos.y === y && localX > side*.18 && localX < side*.82 && localY >= 0 && localY < side) {
         return {cell, marker, side:"hold", candidate:id};
       }
     }
     return {cell};
   }
   grid.style.removeProperty("--drop-x");
-  const cards = [...grid.querySelectorAll(".tile[data-id]")].filter(card => card.dataset.id !== drag.id);
+  const cards = [...grid.querySelectorAll(".tile[data-id]")].filter(card => card.dataset.id !== drag.id && !drag.ids?.includes(card.dataset.id));
   if (!cards.length) return null;
   // Measure the grid slots without their temporary horizontal translations.
   const gridBox = grid.getBoundingClientRect();
@@ -213,10 +217,23 @@ function showDropPreview(target) {
   clearDropPreview();
   if (target?.candidate) {
     dropPreview = target;
+    target.marker.classList.add("preparing");
+    const icon=target.marker.querySelector?.(".tile-icon");
+    if (icon && !board.sort) {
+      const source=layoutState.placed.get(drag.id);
+      const dest=layoutState.placed.get(target.candidate);
+      const ghost=icon.cloneNode(true);
+      ghost.classList.add("swap-ghost");
+      ghost.setAttribute("aria-hidden","true");
+      ghost.style.translate=(source.x-dest.x)*layoutState.pitch+"px "+(source.y-dest.y)*layoutState.pitch+"px";
+      icon.parentElement.append(ghost);
+      target.swap=ghost;
+    }
     springTimer = setTimeout(() => {
       if (!drag || dropPreview !== target) return;
+      target.swap?.remove();
       previewPair(target);
-    }, 1000);
+    }, 500);
     return;
   }
   if (!target || target.cell) return;
@@ -271,7 +288,10 @@ async function finishDrop(grid, event, target) {
   if (target.candidate && dropPreview?.group && target.marker === dropPreview.marker) {
     const {group,bounds} = dropPreview;
     endDrag();
-    if (await update(next => groupPair(next, [target.candidate, moved.id], group, bounds))) notify("Папка создана.", true);
+    if (await update(next => groupPair(next, [target.candidate, moved.id], group, bounds))) {
+      notify("Папка создана.", true);
+      desktop.rename(group.id);
+    }
     return;
   }
   const sorted = grid===ui.tiles ? board.sort : board.groups.find(g=>g.id===openGroup)?.sort;
@@ -283,14 +303,17 @@ async function finishDrop(grid, event, target) {
   const folder = grid === ui.folderTiles ? openGroup : target.folder;
   endDrag();
   if (moved.fromDialog) ui.folderDialog.close();
+  if (moved.ids) {
+    return desktop.transfer([moved.id,...moved.ids.filter(id=>id!==moved.id)],folder||"",target.cell?.slice(1),target.beforeId);
+  }
   if (target.insertBefore) {
     const pins=insertOnGrid(layoutState,moved.id,target.insertBefore);
-    if (await update(next=>{
+    await update(next=>{
       if (!next.order.includes(moved.id) || !next.order.includes(target.insertBefore)) return false;
       next.positions=pins;
       next.order=next.order.filter(id=>id!==moved.id);
       next.order.splice(next.order.indexOf(target.insertBefore),0,moved.id);
-    })) notify("Позиция сохранена.",true);
+    });
     return;
   }
   if (target.cell) {
@@ -311,10 +334,10 @@ async function finishDrop(grid, event, target) {
     const old=layoutState.placed.get(id);
     if (old.x===x && old.y===y) return;
     const pins=moveOnGrid(layoutState,id,x,y);
-    if (await update(next=>{
+    await update(next=>{
       if (!next.order.includes(id)) return false;
       next.positions=pins;
-    })) notify("Позиция сохранена.",true);
+    });
     return;
   }
   if (target.other) {
@@ -348,7 +371,16 @@ function bindFolderDrags() {
       if (drag?.container !== grid) return;
       const target = grid===ui.folderTiles && drag.spring && !grid.querySelector(".tile[data-id]")
         ? {marker:grid.querySelector(".add-card"),side:"before"} : insertionTarget(grid, event);
-      showDropPreview(target);
+      const sorted = grid===ui.tiles ? board.sort : board.groups.find(g=>g.id===openGroup)?.sort;
+      if (sorted && target && !target.folder && !target.other &&
+          (grid===ui.tiles ? !drag.source : drag.source===openGroup)) {
+        grid.style.removeProperty("--drop-x");
+        if (!drag.warned) {
+          notify("Включена автосортировка. Для перестановки выбери ручной порядок.");
+          drag.warned=true;
+        }
+        showDropPreview(target.candidate ? target : null);
+      } else showDropPreview(target);
       if (target) {
         event.preventDefault();
         event.dataTransfer.dropEffect = "move";
@@ -400,6 +432,7 @@ function bindFolderDrags() {
   folderDrop.addEventListener("drop", async event => {
     if (drag?.container !== ui.folderTiles) return;
     event.preventDefault();
+    if (drag.ids) { const ids=drag.ids; endDrag(); return desktop.transfer(ids,""); }
     const id = drag.id;
     const folderId = openGroup;
     endDrag();
@@ -416,7 +449,12 @@ function bindFolderDrags() {
 
 function tileCard(tile, grid) {
   const node = element("article", "tile");
-  node.append(linkFor(tile), cardActions(node,tile));
+  node.dataset.id=tile.id;
+  node.dataset.size=tile.size || "1x1";
+  const link=linkFor(tile);
+  link.append(element("span","site-caption",tile.title));
+  node.append(link,cardActions(node,tile));
+  if (grid===ui.tiles) installSiteResize(node,tile.id);
   if (grid) positionLink(node, tile.id, grid, false, tile.group);
   return node;
 }
@@ -447,6 +485,7 @@ function addCard(group = "") {
 }
 
 function showGroup(id) {
+  desktop.stop();
   openGroup = id;
   $("#folder-filter").value = "";
   renderFolder();
@@ -473,6 +512,7 @@ function renderFolder() {
   $("#folder-count").textContent = count + " " + (nouns[new Intl.PluralRules("ru").select(count)] ?? "сайтов");
   ui.folderTiles.replaceChildren(...shown.map(tile => tileCard(tile, term ? null : ui.folderTiles)), addCard(group.id));
   $("#folder-empty").hidden = !term || shown.length > 0;
+  desktop.paint();
 }
 
 function createFolderDialog(id, title) {
@@ -511,8 +551,6 @@ function dissolveFolders(next, ids) {
 
 async function dissolveSelection(ids, editor) {
   const count = board.tiles.filter(tile => ids.has(tile.group)).length;
-  const question = ids.size === 1 ? "Распустить папку?" : "Распустить выбранные папки (" + ids.size + ")?";
-  if (count && !confirm(question + " На табло вернутся все сайты (" + count + ").")) return;
   if (await update(next => {
     if (!count && next.tiles.some(tile => ids.has(tile.group))) {
       throw new Error("В папке появились сайты. Проверь выбор.");
@@ -545,6 +583,7 @@ async function removeFolder(id, erase, editor) {
 
 function editGroups(id = "", pair = null) {
   if (!id && !pair) {
+    ui.groupForm.reset();
     renderGroupList(new Set());
     ui.groupDialog.showModal();
     ui.groupForm.elements.name.focus();
@@ -602,21 +641,8 @@ function editGroups(id = "", pair = null) {
   showName.checked=group?.showName!==false;
   caption.prepend(showName);
   if (!board.prefs.folderNames) { caption.hidden=true; }
-  const placement = [];
-  let position;
-  if (group) {
-    const order = board.order.filter(key => key !== id);
-    const placing = element("label", "", "Позиция");
-    position = element("select");
-    position.append(...Array.from({ length: order.length + 1 }, (_, index) => new Option(String(index + 1), String(index))));
-    position.value = String(clampCell(board.order.indexOf(id), 0, order.length));
-    placing.append(position);
-    placing.hidden = !!board.sort;
-    placement.push(placing);
-  }
-  form.append(label, ...placement, sizing, caption, palette, actions);
+  form.append(label, sizing, caption, palette, actions);
   editor.append(form);
-  watchDraft(editor);
   editor.showModal();
   name.focus();
   name.select();
@@ -634,9 +660,6 @@ function editGroups(id = "", pair = null) {
         const entry = next.groups.find(item => item.id === id);
         if (!entry) throw new Error("Папка уже удалена.");
         Object.assign(entry, { name: title, color, size: size.value, showName: showName.checked, sample: false });
-        const order = next.order.filter(key => key !== id);
-        order.splice(Math.min(Number(position.value), order.length), 0, id);
-        next.order = order;
       }
     });
     saveButton.disabled = false;
@@ -826,12 +849,12 @@ function selectSites(groupId = "") {
 }
 
 function initFolders() {
-  const select = button("Выбрать", "button subtle", () => selectSites(), "Выбрать сайты");
+  const select = button("Выбрать", "button subtle", () => desktop.start(), "Выбрать сайты");
   select.id = "select-sites";
   select.title = "Выбрать сайты";
   drawIcon(select, "select");
   $(".board-actions").prepend(select);
-  const selectFolder = button("Выбрать", "button subtle", () => selectSites(openGroup), "Выбрать сайты в папке");
+  const selectFolder = button("Выбрать", "button subtle", () => desktop.start(), "Выбрать сайты в папке");
   selectFolder.id = "select-folder-sites";
   $(".folder-actions").append(selectFolder);
   ui.groupList.addEventListener("change", syncGroupSelection);

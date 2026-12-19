@@ -18,7 +18,7 @@ function cleanPositions(entries,ids) {
 }
 
 function shape(count,size,columns,compact) {
-  if (compact || count==null) return [1,1];
+  if (compact || (count==null && !["2x1","2x2"].includes(size))) return [1,1];
   if (folderSize(size)!=="auto") {
     const [w,h] = size.split("x").map(Number);
     return [Math.min(w,columns),h];
@@ -76,7 +76,7 @@ function moveOnGrid(state,id,x,y) {
 
 // Rotate site IDs through occupied slots in visual order, preserving folders and gaps.
 function insertOnGrid(state,id,beforeId) {
-  const sites=state.items.filter(item=>item.count==null).map(item=>item.id);
+  const sites=state.items.filter(item=>item.count==null && state.placed.get(item.id).w===1 && state.placed.get(item.id).h===1).map(item=>item.id);
   const {placed}=state;
   sites.sort((a,b)=>placed.get(a).y-placed.get(b).y || placed.get(a).x-placed.get(b).x);
   const ids=sites.filter(key=>key!==id);
@@ -216,7 +216,7 @@ function arrangeFolders() {
   const budget=Math.max(2,Math.floor((innerHeight-top-36+gap)/pitch));
   const items=cards.map(card=>{
     const view=folderViews.get(card);
-    return {id:card.dataset.id,count:view?.tiles.length,size:view?.group.size};
+    return {id:card.dataset.id,count:view?.tiles.length,size:view?.group.size ?? card.dataset.size};
   });
   const session=resizeSession;
   const pins = board.sort ? [] : board.positions || [];
@@ -243,6 +243,8 @@ function arrangeFolders() {
     if (!p) return;
     card.style.gridArea=(p.y+1)+" / "+(p.x+1)+" / span "+p.h+" / span "+p.w;
     const view=folderViews.get(card);
+    card.classList.toggle("large-site",!view && (p.w>1 || p.h>1));
+    if (!view) card.dataset.dimensions=p.w+" × "+p.h;
     if (view) fillFolder(card,view,p,side,pitch);
   });
   if (animate) cards.forEach((card,i)=>{
@@ -252,13 +254,14 @@ function arrangeFolders() {
   layoutState={...state,side,pitch,limit,budget,items};
 }
 
-function saveFolderSize(id,size,positions) {
+function saveCardSize(id,size,positions) {
   return update(next=>{
-    const group=next.groups.find(g=>g.id===id);
-    if(!group) return false;
-    group.size=size;
+    const item=next.groups.find(g=>g.id===id) || next.tiles.find(t=>t.id===id && !t.group);
+    if(!item) return false;
+    item.size=size;
+    item.sample=false;
     if(!next.sort && positions && (next.prefs.layout==="fixed" || next.positions?.length)) next.positions=positions;
-  }).then(ok=>{if(ok)notify(size==="auto"?"Включён автоматический размер.":"Размер папки сохранён.",true);});
+  }).then(ok=>{if(ok)notify(size==="auto"?"Включён автоматический размер.":"Размер сохранён.",true);});
 }
 
 function startResize(e,card,edge) {
@@ -280,15 +283,16 @@ function startResize(e,card,edge) {
     if (handle.hasPointerCapture(e.pointerId)) handle.releasePointerCapture(e.pointerId);
     if (!session.changed || !save) { arrangeFolders(); return; }
     const next=session.preview.placed.get(id);
-    saveFolderSize(id,next.w+"x"+next.h,positionsOf(session.preview)).finally(arrangeFolders);
+    saveCardSize(id,next.w+"x"+next.h,positionsOf(session.preview)).finally(arrangeFolders);
   }
   session.cancel=()=>finish(false);
   handle.addEventListener("pointermove",event=>{
     if(event.pointerId!==e.pointerId) return;
     const dx=Math.round((event.clientX-e.clientX)/pitch);
     const dy=Math.round((event.clientY-e.clientY)/pitch);
-    const w=clampCell(p.w+(edge.includes("w")?-dx:edge.includes("e")?dx:0),1,Math.min(original.limit,4));
-    const h=clampCell(p.h+(edge.includes("n")?-dy:edge.includes("s")?dy:0),1,4);
+    const site=!folderViews.has(card);
+    const w=clampCell(p.w+(edge.includes("w")?-dx:edge.includes("e")?dx:0),1,Math.min(original.limit,site?2:4));
+    const h=site && w===1 ? 1 : clampCell(p.h+(edge.includes("n")?-dy:edge.includes("s")?dy:0),1,site?2:4);
     const last=session.preview.placed.get(id);
     if(last.w===w && last.h===h) return;
     const x=clampCell(p.x+(edge.includes("w")?p.w-w:0),0,original.limit-w);
@@ -314,6 +318,14 @@ function startResize(e,card,edge) {
   },{...options,capture:true});
 }
 
+function installSiteResize(card,id) {
+  const handle=element("span","edge edge-se site-resize");
+  handle.title="Потяни для изменения размера · Двойной щелчок — 1 × 1";
+  handle.addEventListener("pointerdown",event=>startResize(event,card,"se"));
+  handle.addEventListener("dblclick",()=>saveCardSize(id,"1x1"));
+  card.append(handle);
+}
+
 function installOrganizer(card,group,tiles,grid) {
   folderViews.set(card,{group,tiles,grid});
   card.querySelector(".group-label").title=group.name;
@@ -324,7 +336,7 @@ function installOrganizer(card,group,tiles,grid) {
     const handle=element("span","edge edge-"+edge);
     handle.title="Потяни для изменения размера · Двойной щелчок — авто";
     handle.addEventListener("pointerdown",event=>startResize(event,card,edge));
-    handle.addEventListener("dblclick",()=>saveFolderSize(group.id,"auto"));
+    handle.addEventListener("dblclick",()=>saveCardSize(group.id,"auto"));
     card.append(handle);
   }
 }
