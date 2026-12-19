@@ -45,3 +45,11 @@ for(const mode of ['fixed','compact','adaptive']){
   assert.deepEqual(at('a','d'),['b','c','a','d'])
 }
 console.log('PASS insert between sites in both directions, preserve gaps and folders')
+for (const size of ["2x1","2x2"]) {
+  const items=[{id:"a"},{id:"wide",size},{id:"b"},{id:"c"}];
+  const state={...layoutBoard(items,6,4,"fixed",[]),items};
+  const pins=insertOnGrid(state,"c","b");
+  assert.deepEqual(pins.find(([id])=>id==="wide"),["wide",1,0]);
+  assert.equal(state.placed.get("wide").w,2);
+  assert.equal(layoutBoard(items,6,4,"compact",[]).placed.get("wide").w,1);
+}

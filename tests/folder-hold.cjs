@@ -12,6 +12,7 @@ const event = {clientX:140,clientY:40,preventDefault(){},
 const run = Function('assert','grid','board','event','classes',read('organizer')+read('folders')+`
 let drag={container:grid,id:'a',dx:0,dy:0},dropPreview,timer
 const ui={tiles:grid,folderDialog:grid}, $=()=>grid, notify=()=>{}
+const desktop={rename:id=>assert.equal(id,board.groups[0].id)};
 const colors=["Авто"],folderColor=()=>1
 const mounted=new Set()
 const document={body:{append:node=>mounted.add(node)}}
@@ -23,7 +24,7 @@ fillFolder=(card,view,bounds)=>{
   view.grid.lastElementChild={classList:{add:key=>assert.equal(key,"incoming")}}
 }
 const update=edit=>{edit(board);return true}
-const setTimeout=(fn,ms)=>{assert.equal(ms,1000);timer=fn;return fn}
+const setTimeout=(fn,ms)=>{assert.equal(ms,500);timer=fn;return fn}
 const clearTimeout=()=>{timer=null}
 layoutState={items:board.tiles,limit:2,pitch:100,side:80,
   placed:new Map([['a',{x:0,y:0,w:1,h:1}],['b',{x:1,y:0,w:1,h:1}]])}

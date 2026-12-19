@@ -14,14 +14,14 @@ function element() {
 const button = (text,cls,click) => ({...element(),text,click});
 const {icons,cardActions} = Function("element","button","innerWidth","innerHeight",
   app.slice(app.indexOf("const icons ="),app.indexOf("for (const el of document.querySelectorAll")) +
-  menuCode.slice(menuCode.indexOf("function cardActions"),menuCode.indexOf("const drafts")) +
+  menuCode.slice(menuCode.indexOf("function cardActions"),menuCode.indexOf("function outsideAction")) +
   "return {icons,cardActions}")(element,button,1024,768);
 for (const [,name] of read("index.html").matchAll(/data-icon="([^"]+)"/g)) assert.ok(icons[name],name);
 for (const svg of Object.values(icons)) assert.match(svg,/^(<path d="[0-9a-zA-Z., -]+"( fill="currentColor")? \/>)+$/);
 const card = {addEventListener(){},closest:()=>({append:node=>menu=node})};
 for (const item of [{name:"Папка"},{title:"Сайт"}]) {
   cardActions(card,item).click({target:{closest:()=>null},preventDefault(){},stopPropagation(){}});
-  assert.equal(menu.children.length,item.name?6:5);
+  assert.equal(menu.children.length,item.name?9:7);
   for (const row of menu.children) {
     assert.match(row.children[0].innerHTML,/<path d=/);
     assert.equal(row.classList.has("danger"),row.text.startsWith("Удалить"));

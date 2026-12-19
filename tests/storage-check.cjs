@@ -55,6 +55,11 @@ function tab() {
   assert.equal(await b.redoLastChange(),false);
   for (let i=0;i<24;i++) await b.update(x=>{x.index=i});
   assert.equal(store["tablo.current"].past.length,19);
+  for (let i=0;i<20;i++) assert.equal(await b.undoLastChange(),true);
+  assert.equal(await b.undoLastChange(),false);
+  assert.equal(store["tablo.current"].board.index,3);
+  for (let i=0;i<20;i++) assert.equal(await b.redoLastChange(),true);
+  assert.equal(store["tablo.current"].board.index,23);
   assert.ok(store["tablo.current"].past.every(x=>!x.past && !x.future));
   await b.update(x=>{
     x.groups=[{id:"src"},{id:"dst"},{id:"empty"}];

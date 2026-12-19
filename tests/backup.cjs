@@ -56,3 +56,8 @@ assert.throws(()=>api.siteUrl("javascript:alert(1)"),/Укажи адрес са
 assert.throws(()=>api.siteUrl("ftp://x"),/Укажи адрес сайта/);
 assert.throws(()=>api.siteUrl("https://user:pass@x"),/Укажи HTTP-адрес/);
 console.log("PASS backup normalization, defaults, rejections, siteUrl");
+for(const size of ["2x1","2x2","4x4","2x0"]) {
+  const board=valid();
+  board.tiles[0].size=size;
+  assert.equal(api.checkedBackup(board).tiles[0].size,["2x1","2x2"].includes(size)?size:undefined);
+}
