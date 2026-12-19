@@ -7,7 +7,7 @@ function folderSize(value) {
 }
 
 function shape(count,size,columns,compact) {
-  if (compact || count==null) return [1,1];
+  if (compact || (count==null && !["2x1","2x2"].includes(size))) return [1,1];
   if (folderSize(size)!=="auto") {
     const [w,h] = size.split("x").map(Number);
     return [Math.min(w,columns),h];
