@@ -143,7 +143,7 @@ function cardActions(node, item) {
     event.preventDefault();
     event.stopPropagation();
     const menu = element("div","card-actions");
-    menu.popover = "auto";
+    menu.popover = "manual";
     menu.setAttribute("role","menu");
     menu.setAttribute("aria-label",title);
     function action(icon, text, run, separate=false) {
@@ -245,8 +245,25 @@ function initQuality() {
   $(".folder-actions").append(inside);
   // Capture before blur and native popover dismissal. Never pass the same
   // click on to the underlying link, button or parent dialog.
+  // Older Chromium builds dismiss auto popovers before pointerdown reaches
+  // the document. Own dismissal so the parent dialog never sees that click.
+  document.addEventListener("keydown",e=>{
+    if (e.key!=="Escape" || e.isComposing) return;
+    const menu=$(".card-actions:popover-open");
+    if (!menu) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    menu.hidePopover();
+  },true);
+  document.addEventListener("close",e=>{
+    e.target.querySelector?.(".card-actions:popover-open")?.hidePopover();
+  },true);
   let pending;
   document.addEventListener("pointerdown",e=>{
+    if (e.button===2) {
+      const menu=$(".card-actions:popover-open");
+      if (menu && !menu.contains(e.target)) menu.hidePopover();
+    }
     pending=e.button===0 && e.isPrimary ? outsideAction(e) : null;
     if (!pending) return;
     e.preventDefault();

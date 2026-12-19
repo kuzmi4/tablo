@@ -13,7 +13,7 @@ const desktop = (() => {
 
   function menu(anchor, rows, searchable=false) {
     const panel = element("div","card-actions quick-menu");
-    panel.popover = "auto";
+    panel.popover = "manual";
     const field = element("input");
     if (searchable) {
       field.type = "search";
