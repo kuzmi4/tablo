@@ -26,7 +26,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: store-package
-          path: tablo-store.zip
+          path: |
+            tablo-store.zip
+            tablo-firefox.zip
           if-no-files-found: error
       - run: npm install --no-save --ignore-scripts playwright@1.56.1
       - run: npx playwright install chromium
@@ -67,9 +69,11 @@ jobs:
           tag="$GITHUB_REF_NAME"
           mv tablo-store.zip tablo-chrome.zip
           unzip -tq tablo-chrome.zip
+          unzip -tq tablo-firefox.zip
           version=$(unzip -p tablo-chrome.zip manifest.json | jq -er .version)
           [[ "v$version" == "$tag" ]] || { echo "::error::Package version mismatch"; exit 1; }
-          sha256sum tablo-chrome.zip > SHA256SUMS
+          [[ "$(unzip -p tablo-firefox.zip manifest.json | jq -er .version)" == "$version" ]] || { echo "::error::Firefox package version mismatch"; exit 1; }
+          sha256sum tablo-chrome.zip tablo-firefox.zip > SHA256SUMS
 
           # Resolve annotated and lightweight tags to the commit tested by this run.
           current=$(gh api "repos/$GH_REPO/commits/refs/tags/$tag" --jq .sha)
@@ -82,6 +86,6 @@ jobs:
           fi
 
           # With assets, gh uploads to a draft before publishing. Never overwrite an existing release.
-          gh release create "$tag" tablo-chrome.zip SHA256SUMS \
+          gh release create "$tag" tablo-chrome.zip tablo-firefox.zip SHA256SUMS \
             --verify-tag --latest --title "Tablo $version" --generate-notes \
-            --notes 'Для установки скачайте и распакуйте **tablo-chrome.zip**. [Установка и обновление](https://kuzmi4.github.io/tablo/install/).'
+            --notes 'Для Chrome скачайте и распакуйте **tablo-chrome.zip**, для Firefox — **tablo-firefox.zip**. [Установка и обновление](https://kuzmi4.github.io/tablo/install/).'

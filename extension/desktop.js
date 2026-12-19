@@ -1,5 +1,7 @@
 "use strict";
 
+var api = globalThis.browser ?? globalThis.chrome;
+
 // Keep transient selection and clipboard state out of the portable board.
 const desktop = (() => {
   let scope, bar, cut, labelTimer;
@@ -114,9 +116,9 @@ const desktop = (() => {
     const group=ui.folderDialog.open ? openGroup : "";
     // Use only titles already available locally. Never fetch a pasted URL.
     const titles=new Map();
-    if (globalThis.chrome?.tabs && await chrome.permissions?.contains({permissions:["tabs"]})) {
+    if (api?.tabs && await api.permissions?.contains({permissions:["tabs"]})) {
       try {
-        for (const tab of await chrome.tabs.query({currentWindow:true})) {
+        for (const tab of await api.tabs.query({currentWindow:true})) {
           if (!tab.incognito && tab.title?.trim() && tab.url) titles.set(tab.url,tab.title.trim());
         }
       } catch { /* The hostname is always available. */ }
@@ -214,14 +216,14 @@ const desktop = (() => {
     if (!sites.length) return notify("В папке нет сайтов.");
     if (sites.length>12 && !confirm("Открыть вкладки ("+sites.length+")?")) return;
     try {
-      if (mode==="group" && !await chrome.permissions.request({permissions:["tabGroups"]}))
+      if (mode==="group" && !await api.permissions.request({permissions:["tabGroups"]}))
         return notify("Для группировки нужен доступ к группам вкладок.");
-      if (mode==="window") return await chrome.windows.create({url:sites.map(t=>t.url)});
+      if (mode==="window") return await api.windows.create({url:sites.map(t=>t.url)});
       const ids=[];
-      for (const site of sites) ids.push((await chrome.tabs.create({url:site.url,active:false})).id);
+      for (const site of sites) ids.push((await api.tabs.create({url:site.url,active:false})).id);
       if (mode==="group") {
-        const id=await chrome.tabs.group({tabIds:ids});
-        await chrome.tabGroups.update(id,{title:group.name,color:["grey","green","blue","purple","orange","yellow","grey"][folderColor(group)]});
+        const id=await api.tabs.group({tabIds:ids});
+        await api.tabGroups.update(id,{title:group.name,color:["grey","green","blue","purple","orange","yellow","grey"][folderColor(group)]});
       }
     } catch (error) { notify("Не удалось завершить открытие: "+error.message); }
   }
@@ -236,7 +238,7 @@ const desktop = (() => {
     if (kind==="open") return menu(anchor,[
       ["Открыть все сайты",()=>openSet(item,"tabs")],
       ["В новом окне",()=>openSet(item,"window")],
-      ["В группе вкладок Chrome",()=>openSet(item,"group")]
+      ["В группе вкладок",()=>openSet(item,"group")]
     ]);
     menu(anchor,colors.map(v=>[v,async()=>{
       if (await update(next=>{

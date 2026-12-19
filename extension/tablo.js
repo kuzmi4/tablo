@@ -1,5 +1,7 @@
 "use strict";
 
+var api = globalThis.browser ?? globalThis.chrome;
+
 const $ = (selector, root = document) => root.querySelector(selector);
 const storageKey = "tablo.v1";
 const media = matchMedia("(prefers-color-scheme: dark)");
@@ -741,9 +743,9 @@ $("#search-form").addEventListener("submit", async event => {
     return;
   }
   try {
-    await chrome.search.query({ text: value, disposition: "CURRENT_TAB" });
+    await api.search.query({ text: value, disposition: "CURRENT_TAB" });
   } catch {
-    notify("Поиск недоступен. Введи запрос в адресную строку Chrome.");
+    notify("Поиск недоступен. Введи запрос в адресную строку браузера.");
   }
 });
 document.addEventListener("keydown", event => {

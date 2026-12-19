@@ -1,5 +1,7 @@
 "use strict";
 
+var api = globalThis.browser ?? globalThis.chrome;
+
 // Request only the site root, never the saved path.
 function artworkOrigin(url) { return "https://" + new URL(url).hostname + "/*"; }
 
@@ -12,7 +14,7 @@ async function approveHosts(pending) {
     dialog.oncancel = e=>{ e.preventDefault(); finish(false); };
     const finish = allowed=>{dialog.close(); resolve(allowed);};
     $("#cdn-skip").onclick = ()=>finish(false);
-    $("#cdn-allow").onclick = ()=>chrome.permissions.request({origins}).then(finish,()=>finish(false));
+    $("#cdn-allow").onclick = ()=>api.permissions.request({origins}).then(finish,()=>finish(false));
     dialog.showModal();
   });
 }
@@ -67,9 +69,9 @@ function plausibleBrand(pixels,width,height,social){
 
 // Host access is already granted at this point. Only inspect icon metadata.
 async function tabArtwork(root) {
-  if(!chrome.tabs?.query || !chrome.scripting?.executeScript) return [];
+  if(!api.tabs?.query || !api.scripting?.executeScript) return [];
   const roots=variants(root);
-  const tabs=await chrome.tabs.query({url:roots.map(artworkOrigin)}).catch(()=>[]);
+  const tabs=await api.tabs.query({url:roots.map(artworkOrigin)}).catch(()=>[]);
   for(const tab of tabs.filter(t=>t.url && roots.includes(new URL(t.url).origin))){
     const links=await liveMarks(tab).catch(()=>[]);
     if(links.length) return links;
@@ -117,7 +119,7 @@ async function findArtwork(site, batchSignal, pending=new Map(), minimum=16, hin
   if(!batchSignal){
     let result;
     const root=new URL(site).origin;
-    if(!await chrome.permissions.request({origins:variants(root).map(artworkOrigin)})) throw Error("Доступ к сайту не предоставлен.");
+    if(!await api.permissions.request({origins:variants(root).map(artworkOrigin)})) throw Error("Доступ к сайту не предоставлен.");
     try { result=await findArtwork(site,new AbortController().signal,pending); } catch {}
     if(await approveHosts(pending)){
       try {
@@ -145,7 +147,7 @@ async function findArtwork(site, batchSignal, pending=new Map(), minimum=16, hin
     const host=artworkOrigin(url);
     if(external && !checks.has(host)){
       if(checks.size>=6) throw Error();
-      checks.set(host,chrome.permissions.contains({origins:[host]}));
+      checks.set(host,api.permissions.contains({origins:[host]}));
     }
     if(external && !await checks.get(host)){
       if(!pending.has(root.origin)) pending.set(root.origin,new Set());
@@ -304,11 +306,11 @@ async function collectArtwork(entries, importing = false) {
   };
   bar.max = roots.length;
   bar.value = 0;
-  status.textContent = "Ожидаем разрешения Chrome…";
+  status.textContent = "Ожидаем разрешения браузера…";
   dialog.showModal();
   try {
     const origins = [...new Set(roots.flatMap(variants).map(artworkOrigin))];
-    const granted = await Promise.race([chrome.permissions.request({origins}).catch(() => false), stopped]);
+    const granted = await Promise.race([api.permissions.request({origins}).catch(() => false), stopped]);
     if (signal.aborted) return images;
     const pending=new Map();
     let queue=roots;
@@ -317,7 +319,7 @@ async function collectArtwork(entries, importing = false) {
       while (!signal.aborted && cursor < queue.length) {
         const root = queue[cursor++];
         try {
-          const access = granted || await chrome.permissions.contains({origins:["https://" + new URL(root).hostname + "/*"]});
+          const access = granted || await api.permissions.contains({origins:["https://" + new URL(root).hostname + "/*"]});
           if (access && !signal.aborted) {
             const icon=await findArtwork(root,signal,pending,48);
             if(!signal.aborted && iconSize(icon)>=iconSize(images.get(root))) images.set(root,icon);
@@ -388,7 +390,7 @@ async function refreshIcons(automatic, visits) {
         const root=roots.shift();
         try {
           const visit=visits?.get(root);
-          if(await chrome.permissions.contains({origins:[artworkOrigin(visit?.origin || root)]}))
+          if(await api.permissions.contains({origins:[artworkOrigin(visit?.origin || root)]}))
             images.set(root,await findArtwork(visit?.origin || root,new AbortController().signal,new Map(),96,visit?.links));
         } catch {}
       }
@@ -429,7 +431,7 @@ async function refreshIcons(automatic, visits) {
 async function upgradeIconsOnce(){
   await navigator.locks.request("tablo-icons-45",{ifAvailable:true},async lock=>{
     if(!lock) return;
-    const session=chrome.storage.session;
+    const session=api.storage.session;
     const keys=board.tiles.filter(canRefreshIcon).map(t=>"marks:"+new URL(t.url).origin);
     const pending=session && keys.length ? await session.get(keys) : {};
     const visits=new Map();

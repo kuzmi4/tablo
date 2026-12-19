@@ -1,5 +1,9 @@
 "use strict";
 
+var api = globalThis.browser ?? globalThis.chrome;
+// Chrome serves cached favicons from _favicon/; Firefox has no equivalent store.
+const nativeFavicons = !globalThis.browser && !!api?.runtime?.getURL;
+
 const tileMedia = (() => {
   const keyFormat = /^media:[0-9a-f-]{36}$/;
   const imageFormat = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
@@ -250,7 +254,7 @@ const tileMedia = (() => {
   const palettes = new Map();
   let placeholder;
   async function sampleFavicon(url) {
-    const resource = new URL(chrome.runtime.getURL("_favicon/"));
+    const resource = new URL(api.runtime.getURL("_favicon/"));
     resource.searchParams.set("pageUrl", url);
     resource.searchParams.set("size", "32");
     const image = new Image();
@@ -295,7 +299,7 @@ const tileMedia = (() => {
   }
 
   function cachedIcon(url) {
-    if (!globalThis.chrome?.runtime?.getURL) return;
+    if (!nativeFavicons) return;
     if (!palettes.has(url)) {
       if (palettes.size >= 512) palettes.delete(palettes.keys().next().value);
       placeholder ??= sampleFavicon("https://tablo-placeholder.invalid/").catch(() => null);
@@ -494,7 +498,7 @@ const tileMedia = (() => {
     toggle.onchange=()=>{draft.usePreview=toggle.checked;if(toggle.checked) delete draft.useInitials;refresh();};
     choice.prepend(toggle);
     const removePreview = button("Убрать превью", "button subtle", () => { delete draft.preview; refresh(); });
-    const hint = element("p", "media-hint", "Для превью открой сайт и нажми значок «Табло» на панели Chrome.");
+    const hint = element("p", "media-hint", "Для превью открой сайт и нажми значок «Табло» на панели браузера.");
     file.onchange = async () => {
       const image = file.files[0];
       if (!image) return;
@@ -541,7 +545,7 @@ const tileMedia = (() => {
       }
     });
     hd.title = "Запросить у сайта крупную иконку и заменить превью после сохранения";
-    const browserIcon=button("Значок Chrome","button subtle",()=>{
+    const browserIcon=button("Значок браузера","button subtle",()=>{
       delete draft.icon;
       delete draft.autoIcon;
       delete draft.useInitials; draft.usePreview=false;
@@ -571,7 +575,7 @@ const tileMedia = (() => {
     editor.sample.replaceChildren();
     editor.sample.style.backgroundColor = item.color || "";
     editor.color.value = item.color || "#c6ddce";
-    editor.browserIcon.hidden=!item.icon && !item.usePreview;
+    editor.browserIcon.hidden=!nativeFavicons || (!item.icon && !item.usePreview);
     editor.remove.hidden = !item.icon && !item.color;
     editor.removePreview.hidden = !item.preview;
     editor.hint.hidden = !!item.preview;
@@ -613,8 +617,8 @@ const tileMedia = (() => {
     if (!/^capture-[0-9a-f-]{36}$/.test(key)) return;
     history.replaceState(null, "", location.pathname);
     try {
-      const result = (await chrome.storage.session.get(key))[key];
-      await chrome.storage.session.remove(key);
+      const result = (await api.storage.session.get(key))[key];
+      await api.storage.session.remove(key);
       if (!result || result.error) return notify(result?.error || "Превью больше недоступно.");
       const raw = atob(result.image.split(",")[1]);
       const bytes = Uint8Array.from(raw, char => char.charCodeAt(0));

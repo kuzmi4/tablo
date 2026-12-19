@@ -1,5 +1,7 @@
 "use strict";
 
+var api = globalThis.browser ?? globalThis.chrome;
+
 function domainKey(url) {
   return url.hostname.replace(/\.$/, "").replace(/^www\./, "");
 }
@@ -94,18 +96,18 @@ function setupPopular() {
     controller = new AbortController();
     const { signal } = controller;
     options.hidden = true;
-    status.textContent = "Анализируем историю Chrome…";
+    status.textContent = "Анализируем историю браузера…";
     dialog.showModal();
     try {
-      const hadAccess = Boolean(chrome.history);
-      const allowed = hadAccess || await chrome.permissions.request({ permissions: ["history"] });
-      if (allowed && !hadAccess) await chrome.storage.local.set({ searchHistory: false });
+      const hadAccess = Boolean(api.history);
+      const allowed = hadAccess || await api.permissions.request({ permissions: ["history"] });
+      if (allowed && !hadAccess) await api.storage.local.set({ searchHistory: false });
       if (signal.aborted) return;
       if (!allowed) {
-        status.textContent = "Для подбора сайтов нужен доступ к истории Chrome.";
+        status.textContent = "Для подбора сайтов нужен доступ к истории браузера.";
         return;
       }
-      const items = await popularDomains(chrome.history, knownDomains(board), signal, (done, total) => {
+      const items = await popularDomains(api.history, knownDomains(board), signal, (done, total) => {
         if (!signal.aborted) status.textContent = "Проверяем страницы · " + done + " из " + total;
       });
       if (signal.aborted) return;
@@ -129,7 +131,7 @@ function setupPopular() {
     } catch {
       if (!signal.aborted) {
         controller.abort();
-        status.textContent = "Не удалось прочитать историю Chrome. Проверь доступ и повтори попытку.";
+        status.textContent = "Не удалось прочитать историю браузера. Проверь доступ и повтори попытку.";
       }
     }
   };

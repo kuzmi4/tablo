@@ -1,5 +1,7 @@
 "use strict";
 
+var api = globalThis.browser ?? globalThis.chrome;
+
 function variants(raw){
   const u=new URL(raw);
   if(u.protocol!=="https:") return [];
@@ -14,8 +16,8 @@ function variants(raw){
 async function liveMarks(tab){
   if(!tab.url || tab.incognito || tab.discarded) return [];
   const origin=new URL(tab.url).origin;
-  if(!await chrome.permissions.contains({origins:[origin+"/*"]})) return [];
-  const [{result}]=await chrome.scripting.executeScript({target:{tabId:tab.id},args:[origin],func:brandLinks});
+  if(!await api.permissions.contains({origins:[origin+"/*"]})) return [];
+  const [{result}]=await api.scripting.executeScript({target:{tabId:tab.id},args:[origin],func:brandLinks});
   if(tab.favIconUrl?.startsWith("https://")) result.push([tab.favIconUrl,"icon","",""]);
   return result;
 }

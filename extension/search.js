@@ -61,19 +61,19 @@ const boardSearch = (() => {
 function setupSearch() {
   const sources = [
     { id: "tabs", title: "Открытые вкладки" },
-    { id: "bookmarks", title: "Закладки Chrome" },
+    { id: "bookmarks", title: "Закладки" },
     { id: "history", title: "История за 30 дней" },
   ];
   const section = element("section", "search-sources");
-  const help = element("p", "feedback", "Дополнительные результаты появятся при вводе двух символов. Для каждого источника Chrome запросит доступ.");
+  const help = element("p", "feedback", "Дополнительные результаты появятся при вводе двух символов. Для каждого источника браузер запросит доступ.");
   const status = element("p", "feedback");
   status.setAttribute("role", "status");
-  section.append(element("h3", "", "Поиск в Chrome"), help);
+  section.append(element("h3", "", "Поиск в браузере"), help);
   const panel = element("section", "browser-results");
   panel.hidden = true;
-  panel.setAttribute("aria-label", "Совпадения в Chrome");
+  panel.setAttribute("aria-label", "Совпадения в браузере");
   ui.empty.after(panel);
-  const chromeApi = globalThis.chrome;
+  const api = globalThis.browser ?? globalThis.chrome;
   let generation = 0;
   let timer;
 
@@ -82,12 +82,12 @@ function setupSearch() {
   }
 
   async function find(source, query) {
-    if (source.id === "bookmarks") return chromeApi.bookmarks.search(query);
+    if (source.id === "bookmarks") return api.bookmarks.search(query);
     if (source.id === "history") {
-      return chromeApi.history.search({ text: query, startTime: Date.now() - 30 * 86400000, maxResults: 12 });
+      return api.history.search({ text: query, startTime: Date.now() - 30 * 86400000, maxResults: 12 });
     }
     const words = query.split(/\s+/);
-    const tabs = await chromeApi.tabs.query({});
+    const tabs = await api.tabs.query({});
     return tabs.filter(tab => !tab.incognito &&
       words.every(word => (tab.title + " " + tab.url).toLowerCase().includes(word)));
   }
@@ -103,8 +103,8 @@ function setupSearch() {
         if (event.ctrlKey || event.metaKey || event.shiftKey) return;
         event.preventDefault();
         try {
-          await chromeApi.tabs.update(item.id, { active: true });
-          await chromeApi.windows.update(item.windowId, { focused: true });
+          await api.tabs.update(item.id, { active: true });
+          await api.windows.update(item.windowId, { focused: true });
         } catch {
           notify("Вкладка недоступна. Результаты обновлены.");
           render(false);
@@ -162,8 +162,8 @@ function setupSearch() {
 
   async function syncPermissions() {
     try {
-      const granted = await chromeApi.permissions.getAll();
-      const { searchHistory = true } = await chromeApi.storage.local.get("searchHistory");
+      const granted = await api.permissions.getAll();
+      const { searchHistory = true } = await api.storage.local.get("searchHistory");
       for (const source of sources) {
         source.toggle.checked = granted.permissions.includes(source.id) &&
           (source.id !== "history" || searchHistory);
@@ -171,11 +171,11 @@ function setupSearch() {
       }
       if (ui.query.value.trim() && board) render(false);
     } catch {
-      status.textContent = "Не удалось получить разрешения Chrome.";
+      status.textContent = "Не удалось получить разрешения браузера.";
     }
   }
 
-  if (chromeApi?.permissions) {
+  if (api?.permissions) {
     for (const source of sources) {
       const label = element("label", "check");
       const toggle = element("input");
@@ -190,10 +190,10 @@ function setupSearch() {
         const request = { permissions: [source.id] };
         try {
           if (toggle.checked) {
-            if (!await chromeApi.permissions.request(request)) status.textContent = "Доступ не предоставлен.";
-            else if (source.id === "history") await chromeApi.storage.local.set({ searchHistory: true });
+            if (!await api.permissions.request(request)) status.textContent = "Доступ не предоставлен.";
+            else if (source.id === "history") await api.storage.local.set({ searchHistory: true });
           } else {
-            await chromeApi.permissions.remove(request);
+            await api.permissions.remove(request);
           }
         } catch {
           status.textContent = "Не удалось изменить доступ к источнику.";
@@ -203,11 +203,11 @@ function setupSearch() {
     }
     section.append(status);
     $("#keys").before(section);
-    chromeApi.storage.onChanged.addListener((changes, area) => {
+    api.storage.onChanged.addListener((changes, area) => {
       if (area === "local" && changes.searchHistory) syncPermissions();
     });
-    chromeApi.permissions.onAdded.addListener(syncPermissions);
-    chromeApi.permissions.onRemoved.addListener(syncPermissions);
+    api.permissions.onAdded.addListener(syncPermissions);
+    api.permissions.onRemoved.addListener(syncPermissions);
     syncPermissions();
   }
   return { refresh, links };

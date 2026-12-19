@@ -77,7 +77,7 @@ async function testArtworkAccess() {
   let allowed = false;
   Object.assign(ctx, {
     AbortSignal,
-    chrome: {permissions: {contains: async ({origins}) => {
+    api: {permissions: {contains: async ({origins}) => {
       checks.push(...origins);
       return allowed;
     }}},

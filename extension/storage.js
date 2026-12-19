@@ -1,5 +1,7 @@
 "use strict";
 
+var api = globalThis.browser ?? globalThis.chrome;
+
 // Keep the portable JSON format separate from the revisioned on-disk envelope.
 const currentKey = "tablo.current";
 const previousKey = "tablo.previous";
@@ -56,7 +58,7 @@ async function commit(candidate, previous, past = [], future = []) {
   current.future = future.slice(-20).map(snapshot);
   while (true) {
     try {
-      await chrome.storage.local.set({ [currentKey]: current, [previousKey]: previous });
+      await api.storage.local.set({ [currentKey]: current, [previousKey]: previous });
       break;
     } catch (error) {
       if (!/quota/i.test(error.message) || !(current.past.length || current.future.length)) throw error;
@@ -75,7 +77,7 @@ async function changeBoard(transform, expectedRevision, preserveUndo=false, dire
   if (!storageReady) return false;
   try {
     return await navigator.locks.request(writeLock, async () => {
-      const state = await chrome.storage.local.get([currentKey, previousKey]);
+      const state = await api.storage.local.get([currentKey, previousKey]);
       const current = state[currentKey];
       const latest = decodeSnapshot(current);
       if (expectedRevision && current.revision !== expectedRevision) {
@@ -179,7 +181,7 @@ function offerRecovery(state, legacy) {
     if (!confirm("Заменить повреждённые данные выбранной копией?")) return;
     try {
       await navigator.locks.request(writeLock, async () => {
-        const latest = await chrome.storage.local.get([currentKey, previousKey]);
+        const latest = await api.storage.local.get([currentKey, previousKey]);
         if (JSON.stringify(latest) !== JSON.stringify(state)) {
           throw new Error("Данные изменились в другой вкладке. Перезагрузи страницу.");
         }
@@ -221,7 +223,7 @@ function offerRecovery(state, legacy) {
 }
 
 async function loadStorageState() {
-  const state = await chrome.storage.local.get([currentKey, previousKey]);
+  const state = await api.storage.local.get([currentKey, previousKey]);
   if (currentKey in state || previousKey in state) {
     try {
       decodeSnapshot(state[currentKey]);
@@ -257,7 +259,7 @@ async function startBoardStorage() {
   redoButton.disabled = true;
   $("#backup").after(undoButton, redoButton);
   try {
-    chrome.storage.onChanged.addListener((changes, area) => {
+    api.storage.onChanged.addListener((changes, area) => {
       if (area !== "local" || !(currentKey in changes)) return;
       if (changes[currentKey].newValue?.revision === activeRevision && storageReady) return;
       navigator.locks.request(writeLock, loadStorageState).catch(() => notify("Не удалось обновить табло. Перезагрузи вкладку."));
