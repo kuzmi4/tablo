@@ -135,16 +135,16 @@
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <div class="dialog-heading"><h2 id="settings-title">Настройки</h2><button class="button icon-button" type="button" data-close aria-label="Закрыть"><span class="icon" data-icon="close" aria-hidden="true"></span></button></div>
     <div class="settings-switch" role="group" aria-label="Раздел настроек">
-      <button aria-pressed="true" data-page="look">Вид</button>
-      <button aria-pressed="false" data-page="search">Поиск</button>
-      <button aria-pressed="false" data-page="data">Данные</button>
+      <button aria-pressed="true" data-page="look"><span class="icon" data-icon="palette" aria-hidden="true"></span>Вид</button>
+      <button aria-pressed="false" data-page="search"><span class="icon" data-icon="search" aria-hidden="true"></span>Поиск</button>
+      <button aria-pressed="false" data-page="data"><span class="icon" data-icon="database" aria-hidden="true"></span>Данные</button>
     </div>
     <div class="settings-grid" data-page="look">
     <section id="look-pane">
-    <h3>Оформление</h3>
-    <label>Тема<select id="theme"><option value="system">Как в системе</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></label>
+    <h3><span class="icon" data-icon="palette" aria-hidden="true"></span>Оформление</h3>
+    <label><span class="setting-name"><span class="icon" data-icon="sun-moon" aria-hidden="true"></span>Тема</span><select id="theme"><option value="system">Как в системе</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></label>
     <div class="choices">
-      <label>Фон<select id="wall">
+      <label><span class="setting-name"><span class="icon" data-icon="wallpaper" aria-hidden="true"></span>Фон</span><select id="wall">
         <option value="random">Случайный при открытии</option>
         <option value="daily">Менять каждый день</option>
         <optgroup label="Постоянный фон">
@@ -162,14 +162,14 @@
           <option value="photo" disabled>Своё фото</option>
         </optgroup>
       </select></label>
-      <label>Столбцы<select id="columns"><option value="auto">Авто</option>
+      <label><span class="setting-name"><span class="icon" data-icon="columns" aria-hidden="true"></span>Столбцы</span><select id="columns"><option value="auto">Авто</option>
         <option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option>
       </select></label>
     </div>
-    <div class="photo-controls"><button class="button" id="choose-photo">Выбрать фото…</button>
-    <button class="button danger" id="forget-photo" hidden>Удалить фото</button></div>
+    <div class="photo-controls"><button class="button" id="choose-photo"><span class="icon" data-icon="photo-up" aria-hidden="true"></span>Выбрать фото…</button>
+    <button class="button danger" id="forget-photo" hidden><span class="icon" data-icon="trash" aria-hidden="true"></span>Удалить фото</button></div>
     <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-    <label for="pattern">Фон инициалов</label>
+    <label for="pattern"><span class="setting-name"><span class="icon" data-icon="color-swatch" aria-hidden="true"></span>Фон инициалов</span></label>
     <div class="pattern-picker">
       <select id="pattern">
         <option value="mix">Разные узоры</option>
@@ -185,40 +185,40 @@
       </select>
       <div class="pattern-preview" aria-hidden="true"><span>А</span><span>М</span><span>К</span></div>
     </div>
-    <label class="check"><input type="checkbox" id="clock-visible">Показывать часы и дату</label>
-    <label class="check"><input type="checkbox" id="motion">Плавные переходы</label>
+    <label class="check"><input type="checkbox" id="clock-visible"><span class="setting-name"><span class="icon" data-icon="clock" aria-hidden="true"></span>Показывать часы и дату</span></label>
+    <label class="check"><input type="checkbox" id="motion"><span class="setting-name"><span class="icon" data-icon="wind" aria-hidden="true"></span>Плавные переходы</span></label>
     </section>
     <section id="search-pane">
-    <h3>Расположение</h3>
-    <label>Сетка табло<select id="layout">
+    <h3><span class="icon" data-icon="layout-grid" aria-hidden="true"></span>Расположение</h3>
+    <label><span class="setting-name"><span class="icon" data-icon="layout-dashboard" aria-hidden="true"></span>Сетка табло</span><select id="layout">
       <option value="adaptive">Адаптивная</option>
       <option value="fixed">Фиксированная</option>
       <option value="compact">Компактная</option>
     </select></label>
-    <label class="check"><input type="checkbox" id="folder-names">Названия папок</label>
-    <label class="check"><input type="checkbox" id="auto-remove-empty-folders">Удалять папку, когда из неё убрали последний сайт</label>
+    <label class="check"><input type="checkbox" id="folder-names"><span class="setting-name"><span class="icon" data-icon="folder" aria-hidden="true"></span>Названия папок</span></label>
+    <label class="check"><input type="checkbox" id="auto-remove-empty-folders"><span class="setting-name"><span class="icon" data-icon="folder-off" aria-hidden="true"></span>Удалять папку, когда из неё убрали последний сайт</span></label>
     <p class="feedback" id="layout-hint"></p>
-    <button type="button" class="button" id="reset-grid">Убрать пустые ячейки</button>
-    <label class="check"><input type="checkbox" id="new-tab">Открывать сайты в новой вкладке</label>
-    <button class="button" id="keys">Сочетания клавиш</button>
+    <button type="button" class="button" id="reset-grid"><span class="icon" data-icon="eraser" aria-hidden="true"></span><span id="reset-grid-label">Убрать пустые ячейки</span></button>
+    <label class="check"><input type="checkbox" id="new-tab"><span class="setting-name"><span class="icon" data-icon="external-link" aria-hidden="true"></span>Открывать сайты в новой вкладке</span></label>
+    <button class="button" id="keys"><span class="icon" data-icon="keyboard" aria-hidden="true"></span>Сочетания клавиш</button>
     </section>
     <section id="data-pane">
-    <h3>Сайты и значки</h3>
+    <h3><span class="icon" data-icon="apps" aria-hidden="true"></span>Сайты и значки</h3>
     <div class="settings-section">
-
-      <button class="button setting-action" id="import-popular">Популярные сайты за 30 дней <span class="icon" data-icon="arrow" aria-hidden="true"></span></button>
-      <button class="button setting-action" id="import-bookmarks">Импортировать закладки HTML <span class="icon" data-icon="upload" aria-hidden="true"></span></button>
-      <button class="button setting-action" id="refresh-hd">Улучшить значки сайтов <span class="icon" data-icon="arrow" aria-hidden="true"></span></button>
+      <button class="button setting-action" id="import-popular"><span class="setting-action-label"><span class="icon" data-icon="history" aria-hidden="true"></span>Популярные сайты за 30 дней</span><span class="icon" data-icon="arrow" aria-hidden="true"></span></button>
+      <button class="button setting-action" id="import-bookmarks"><span class="setting-action-label"><span class="icon" data-icon="bookmark" aria-hidden="true"></span>Импортировать закладки HTML</span><span class="icon" data-icon="upload" aria-hidden="true"></span></button>
+      <button class="button setting-action" id="refresh-hd"><span class="setting-action-label"><span class="icon" data-icon="photo-search" aria-hidden="true"></span>Улучшить значки сайтов</span><span class="icon" data-icon="arrow" aria-hidden="true"></span></button>
       <p class="feedback">Проверим значки на сайтах и в открытых вкладках с доступом. HD-значки и свои изображения сохраним.</p>
-      <h3>Резервная копия</h3>
-      <button class="button setting-action" id="restore">Восстановить из JSON <span class="icon" data-icon="upload" aria-hidden="true"></span></button>
-      <button class="button setting-action" id="backup">Скачать резервную копию <span class="icon" data-icon="download" aria-hidden="true"></span></button>
+      <h3><span class="icon" data-icon="archive" aria-hidden="true"></span>Резервная копия</h3>
+      <button class="button setting-action" id="restore"><span class="setting-action-label"><span class="icon" data-icon="restore" aria-hidden="true"></span>Восстановить из JSON</span><span class="icon" data-icon="upload" aria-hidden="true"></span></button>
+      <button class="button setting-action" id="backup"><span class="setting-action-label"><span class="icon" data-icon="file-export" aria-hidden="true"></span>Скачать резервную копию</span><span class="icon" data-icon="download" aria-hidden="true"></span></button>
     </div>
-    <button class="button danger" id="remove-samples">Убрать примеры сайтов</button>
+    <button class="button danger" id="remove-samples"><span class="icon" data-icon="trash" aria-hidden="true"></span>Убрать примеры сайтов</button>
     </section></div>
     <input id="file" type="file" hidden>
     <p id="file-status" role="status" class="feedback"></p>
   </dialog>
+
   <dialog id="popular" aria-labelledby="popular-title">
     <div class="dialog-heading">
       <h2 id="popular-title">Популярные сайты</h2>

@@ -60,15 +60,20 @@ const boardSearch = (() => {
 
 function setupSearch() {
   const sources = [
-    { id: "tabs", title: "Открытые вкладки" },
-    { id: "bookmarks", title: "Закладки" },
-    { id: "history", title: "История за 30 дней" },
+    { id: "tabs", title: "Открытые вкладки", icon: "browser" },
+    { id: "bookmarks", title: "Закладки", icon: "bookmark" },
+    { id: "history", title: "История за 30 дней", icon: "history" },
   ];
   const section = element("section", "search-sources");
   const help = element("p", "feedback", "Дополнительные результаты появятся при вводе двух символов. Для каждого источника браузер запросит доступ.");
   const status = element("p", "feedback");
   status.setAttribute("role", "status");
-  section.append(element("h3", "", "Поиск в браузере"), help);
+  const heading = element("h3");
+  const headingIcon = element("span", "icon");
+  headingIcon.setAttribute("aria-hidden", "true");
+  drawIcon(headingIcon, "search");
+  heading.append(headingIcon, "Поиск в браузере");
+  section.append(heading, help);
   const panel = element("section", "browser-results");
   panel.hidden = true;
   panel.setAttribute("aria-label", "Совпадения в браузере");
@@ -182,7 +187,12 @@ function setupSearch() {
       toggle.type = "checkbox";
       toggle.disabled = true;
       source.toggle = toggle;
-      label.append(toggle, source.title);
+      const name = element("span", "setting-name");
+      const mark = element("span", "icon");
+      mark.setAttribute("aria-hidden", "true");
+      drawIcon(mark, source.icon);
+      name.append(mark, source.title);
+      label.append(toggle, name);
       section.append(label);
       toggle.addEventListener("change", async () => {
         toggle.disabled = true;

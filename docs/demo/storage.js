@@ -253,9 +253,20 @@ async function startBoardStorage() {
       parent.append(notice);
     }
   }, true);
-  undoButton = button("Вернуть предыдущую версию табло", "button setting-action", () => undoLastChange());
+  const settingAction = (label, iconName, action) => {
+    const node = button(label, "button setting-action", action);
+    node.textContent = "";
+    const content = element("span", "setting-action-label");
+    const mark = element("span", "icon");
+    mark.setAttribute("aria-hidden", "true");
+    if (typeof drawIcon === "function") drawIcon(mark, iconName);
+    content.append(mark, label);
+    node.append(content);
+    return node;
+  };
+  undoButton = settingAction("Вернуть предыдущую версию табло", "arrow-back-up", () => undoLastChange());
   undoButton.disabled = true;
-  redoButton = button("Повторить изменение", "button setting-action", () => redoLastChange());
+  redoButton = settingAction("Повторить изменение", "arrow-forward-up", () => redoLastChange());
   redoButton.disabled = true;
   $("#backup").after(undoButton, redoButton);
   try {
