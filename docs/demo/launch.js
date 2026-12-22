@@ -103,6 +103,7 @@
     // Enlarge a soft copy behind the original so small favicons stay legible.
     const echo = mark.cloneNode(true);
     echo.classList.add("launch-echo");
+    echo.style.borderRadius = "0";
     const effect = chooseEffect();
     layer.dataset.effect = effect;
     layer.append(echo, mark, info);

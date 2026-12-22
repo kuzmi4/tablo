@@ -243,7 +243,7 @@
 
 dialog.launch::backdrop { background:transparent; backdrop-filter:none }
 [data-motion=true] dialog.launch[open] {
-  animation:none; max-width:none; max-height:none; box-shadow:none;
+  animation:none; max-width:none; max-height:none; box-shadow:none; border-radius:0;
   position:fixed; inset:0; margin:0; padding:0; border:0;
   width:100%; height:100%; overflow:hidden; overscroll-behavior:contain;
   display:grid; place-items:center; color:var(--ink); background:transparent;
@@ -292,15 +292,15 @@ dialog.launch::backdrop { background:transparent; backdrop-filter:none }
   background:linear-gradient(90deg,var(--bg),color-mix(in srgb,var(--accent) 25%,var(--bg)),var(--bg));
 }
 @keyframes launch-curtain {
-  from { clip-path:inset(0 50% round 40px) }
-  to { clip-path:inset(0 0 round 0) }
+  from { clip-path:inset(0 50%) }
+  to { clip-path:inset(0 0) }
 }
 .launch[data-effect="rise"]::before {
   animation-name:launch-rise;
   background:linear-gradient(to top,color-mix(in srgb,var(--accent) 35%,var(--bg)),var(--bg) 85%);
 }
 @keyframes launch-rise {
-  from { transform:translateY(100%); border-radius:50% 50% 0 0 }
+  from { transform:translateY(100%) }
 }
 .launch[data-effect="prism"]::before {
   animation-name:launch-prism;
