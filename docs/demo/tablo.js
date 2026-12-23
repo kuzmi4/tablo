@@ -169,6 +169,7 @@ function preferences(data = {}) {
     pattern: ["solid","blocks","circles","cross","stripes","mix","mosaic","slices","arcs","gradient"].includes(data.pattern) ? data.pattern : "mix",
     columns: /^(?:[3-9]|1[0-2])$/.test(String(data.columns)) ? String(data.columns) : "auto",
     clock: data.clock !== false, motion: data.motion !== false, newTab: data.newTab === true,
+    bookmarksBar: data.bookmarksBar === true,
     engine: [...$("#engine").options].some(opt => opt.value === data.engine) ? data.engine : "chrome"
   };
 }
@@ -592,7 +593,7 @@ let focusMode = false;
 let selectedResult = -1;
 const engine = $("#engine");
 const root = document.documentElement;
-const checks = { autoRemoveEmptyFolders: $("#auto-remove-empty-folders"), folderNames: $("#folder-names"), clock: $("#clock-visible"), motion: $("#motion"), newTab: $("#new-tab") };
+const checks = { autoRemoveEmptyFolders: $("#auto-remove-empty-folders"), folderNames: $("#folder-names"), clock: $("#clock-visible"), motion: $("#motion"), newTab: $("#new-tab"), bookmarksBar: $("#bookmarks-bar-toggle") };
 
 function folderColor(group) {
   const index = colors.indexOf(group.color);
@@ -636,6 +637,7 @@ function syncAppearance() {
   $("#web-search").ariaLabel = prefs.engine === "local" ? "Открыть найденный сайт" : "Искать через " + engine.selectedOptions[0].text;
   ui.query.placeholder = prefs.engine === "local" ? "Сайт, адрес или папка" : "Поиск или адрес";
   for (const [key, input] of Object.entries(checks)) input.checked = prefs[key];
+  bookmarksBar.sync();
 }
 
 $("#reset-grid").addEventListener("click", async ()=>{
@@ -662,6 +664,24 @@ for (const [key, input] of Object.entries(checks)) {
     if (!await setPrefs({ [key]: input.checked })) syncAppearance();
   };
 }
+// The bookmarks API appears only after the optional permission is granted.
+const bookmarksToggle = checks.bookmarksBar;
+bookmarksToggle.onchange = async () => {
+  if (bookmarksToggle.checked && !api?.bookmarks) {
+    try {
+      if (!await api.permissions.request({ permissions: ["bookmarks"] })) {
+        notify("Доступ к закладкам не предоставлен.");
+        syncAppearance();
+        return;
+      }
+    } catch {
+      notify("Не удалось запросить доступ к закладкам.");
+      syncAppearance();
+      return;
+    }
+  }
+  if (!await setPrefs({ bookmarksBar: bookmarksToggle.checked })) syncAppearance();
+};
 $("#choose-photo").onclick = () => $("#photo").click();
 $("#forget-photo").onclick = () => setPrefs({ photo: "", wall: "mist" });
 $("#photo").onchange = async event => {

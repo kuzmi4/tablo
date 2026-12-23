@@ -83,7 +83,10 @@
     async update() { return {}; },
   };
   const tabGroups = { async update() { return {}; } };
-  const bookmarks = { async search() { return []; } };
+  const bookmarks = {
+    async search() { return []; },
+    async getTree() { return [{ id: "0", children: [{ id: "1", title: "Панель закладок", children: [] }] }]; },
+  };
   const history = { async search() { return []; }, async getVisits() { return []; } };
 
   const api = {
@@ -158,7 +161,7 @@
     back.className = "button subtle";
     back.textContent = "← Tablo";
     back.title = "На сайт Tablo";
-    back.style.cssText = "position:fixed;top:10px;left:10px;z-index:40;text-decoration:none;color:var(--muted)";
+    back.style.cssText = "position:fixed;top:42px;left:10px;z-index:40;text-decoration:none;color:var(--muted)";
     document.body.append(back);
   }
 })();

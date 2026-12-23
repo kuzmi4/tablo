@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="navigation.css">
   <link rel="stylesheet" href="favorites.css">
   <link rel="stylesheet" href="settings.css">
+  <link rel="stylesheet" href="bookmarks.css">
   <script src="demo-api.js" defer></script>
   <script src="brand.js" defer></script>
   <script src="artwork.js" defer></script>
@@ -26,9 +27,11 @@
   <script src="quality.js" defer></script>
   <link rel="stylesheet" href="desktop.css">
   <script src="desktop.js" defer></script>
+  <script src="bookmarks.js" defer></script>
   <script src="tablo.js" defer></script>
 </head>
 <body>
+  <nav class="bookmarks-bar" id="bookmarks-bar" aria-label="Панель закладок" hidden></nav>
   <svg class="landscape" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="none">
     <g class="mist">
       <path d="M0 580 180 632 440 563 860 686 1190 534 1440 602V900H0Z"/>
@@ -188,6 +191,7 @@
     </div>
     <label class="check"><input type="checkbox" id="clock-visible"><span class="setting-name"><span class="icon" data-icon="clock" aria-hidden="true"></span>Показывать часы и дату</span></label>
     <label class="check"><input type="checkbox" id="motion"><span class="setting-name"><span class="icon" data-icon="wind" aria-hidden="true"></span>Плавные переходы</span></label>
+    <label class="check"><input type="checkbox" id="bookmarks-bar-toggle"><span class="setting-name"><span class="icon" data-icon="bookmark" aria-hidden="true"></span>Показывать панель закладок</span></label>
     </section>
     <section id="search-pane">
     <h3><span class="icon" data-icon="layout-grid" aria-hidden="true"></span>Расположение</h3>
